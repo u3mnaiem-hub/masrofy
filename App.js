@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, TouchableOpacity, LogBox, Image, Animated } from 'react-native';
+import { View, Text, TextInput, StyleSheet, TouchableOpacity, LogBox, Image, Animated, Linking } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
 const SPLASH_SCREEN_IMAGE = require('./assets/splash-screen.jpg');
@@ -22,6 +22,7 @@ import { COLORS, NEON_GLOW } from './src/constants/theme';
 
 function MainApp() {
   const [activeTab, setActiveTab] = useState('home');
+  const [externalVoiceTrigger, setExternalVoiceTrigger] = useState(0);
   const [enteredPin, setEnteredPin] = useState('');
   const [showLockPassword, setShowLockPassword] = useState(false);
   const [pinError, setPinError] = useState(false);
@@ -41,6 +42,25 @@ function MainApp() {
   const insets = useSafeAreaInsets();
 
   const isLockRequired = Boolean(appPin || (biometricEnabled && biometricHardwareAvailable));
+
+  // Support launching Masrofy's verified voice expense flow from external widgets (masrofy://voice)
+  React.useEffect(() => {
+    const handleDeepLink = (url) => {
+      if (typeof url === 'string' && url.toLowerCase().startsWith('masrofy://voice')) {
+        setActiveTab('home');
+        setExternalVoiceTrigger((c) => c + 1);
+      }
+    };
+    Linking.getInitialURL().then((url) => {
+      if (url) handleDeepLink(url);
+    }).catch(() => {});
+    const sub = Linking.addEventListener('url', (event) => {
+      if (event?.url) handleDeepLink(event.url);
+    });
+    return () => {
+      try { sub?.remove(); } catch (_) {}
+    };
+  }, []);
 
   React.useEffect(() => {
     if (!isLoading && isLockRequired && !isAppUnlocked && biometricEnabled && biometricHardwareAvailable) {
@@ -268,6 +288,7 @@ function MainApp() {
           <HomeScreen
             onNavigateToHistory={() => setActiveTab('history')}
             onNavigateToSettings={() => setActiveTab('settings')}
+            externalVoiceTrigger={externalVoiceTrigger}
           />
         );
       case 'analytics':

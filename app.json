@@ -2,7 +2,8 @@
   "expo": {
     "name": "مصروفي - Masrofy",
     "slug": "masrofy",
-    "version": "2.4.0",
+    "scheme": "masrofy",
+    "version": "2.4.1",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

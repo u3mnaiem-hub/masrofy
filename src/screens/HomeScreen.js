@@ -31,7 +31,7 @@ import { ManageCategoriesModal } from '../components/ManageCategoriesModal';
 import { SmartFeaturesModal } from '../components/SmartFeaturesModal';
 import { HelpAndFeaturesModal } from '../components/HelpAndFeaturesModal';
 
-export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings }) => {
+export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, externalVoiceTrigger = 0 }) => {
   const {
     monthTransactions,
     balances,
@@ -79,6 +79,13 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings }) => {
   const [headerTooltipText, setHeaderTooltipText] = useState('');
   const headerTooltipTimerRef = useRef(null);
   const hasShownStartupAlert = useRef(false);
+
+  // Open Masrofy's exact verified voice entry flow when launched from U3m Alarm widget (masrofy://voice)
+  useEffect(() => {
+    if (externalVoiceTrigger > 0 && !isLoading) {
+      setVoiceQueryVisible(true);
+    }
+  }, [externalVoiceTrigger, isLoading]);
 
   const showHeaderTooltip = (label) => {
     if (!label) return;
