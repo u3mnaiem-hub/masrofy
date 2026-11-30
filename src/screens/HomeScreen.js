@@ -62,6 +62,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState('expense');
   const [modalTargetCard, setModalTargetCard] = useState('cc_ar');
+  const [modalAutoVoice, setModalAutoVoice] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [cycleModalVisible, setCycleModalVisible] = useState(false);
   const [rolloverModalVisible, setRolloverModalVisible] = useState(false);
@@ -80,10 +81,13 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
   const headerTooltipTimerRef = useRef(null);
   const hasShownStartupAlert = useRef(false);
 
-  // Open Masrofy's exact verified voice entry flow when launched from U3m Alarm widget (masrofy://voice)
+  // Open Masrofy's direct voice expense dictation immediately when launched from U3m Alarm widget (masrofy://voice)
   useEffect(() => {
     if (externalVoiceTrigger > 0 && !isLoading) {
-      setVoiceQueryVisible(true);
+      setEditingTransaction(null);
+      setModalType('expense');
+      setModalAutoVoice(true);
+      setModalVisible(true);
     }
   }, [externalVoiceTrigger, isLoading]);
 
@@ -736,9 +740,12 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
           initialType={modalType}
           initialTargetCard={modalTargetCard}
           editingTransaction={editingTransaction}
+          autoStartVoice={modalAutoVoice}
+          forceAutoSave={modalAutoVoice}
           onAutoSaved={(msg) => showVoiceSnackbar(msg)}
           onClose={() => {
             setModalVisible(false);
+            setModalAutoVoice(false);
             setEditingTransaction(null);
             setHomeViewTrigger((v) => v + 1);
           }}

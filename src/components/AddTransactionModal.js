@@ -25,7 +25,7 @@ import {
   INCOME_CATEGORIES,
   PAYMENT_METHODS,
 } from '../constants/categories';
-import { useExpense } from '../context/ExpenseContext';
+import { useExpense, getCreditCardDueDate } from '../context/ExpenseContext';
 import {
   speakText,
   stopSpeech,
@@ -49,6 +49,8 @@ export const AddTransactionModal = ({
   initialTargetCard = 'cc_ar',
   editingTransaction = null,
   onCustomSubmit = null,
+  autoStartVoice = false,
+  forceAutoSave = false,
 }) => {
   const {
     addTransaction,
@@ -64,6 +66,7 @@ export const AddTransactionModal = ({
     addCustomCategory,
     deleteCategory,
     restoreAllCategories,
+    isCreditCardMethod,
   } = useExpense();
 
   const insets = useSafeAreaInsets();
@@ -89,10 +92,57 @@ export const AddTransactionModal = ({
   const [categoryId, setCategoryId] = useState('food');
   const [note, setNote] = useState('');
   const [date, setDate] = useState('');
+  const [dueDate, setDueDate] = useState('');
+  const [isCustomDueDate, setIsCustomDueDate] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('csh');
   const [toAccount, setToAccount] = useState('dc');
   const [targetCard, setTargetCard] = useState(initialTargetCard || 'cc_ar');
   const [receiptUri, setReceiptUri] = useState(null);
+
+  const computeDueDateWithOffset = (txDateStr, monthOffset = 1) => {
+    try {
+      const baseStr = (txDateStr || new Date().toISOString().split('T')[0]).trim();
+      const parts = baseStr.split('-').map(Number);
+      let year = parts[0] || new Date().getFullYear();
+      let month = (parts[1] || (new Date().getMonth() + 1)) + monthOffset;
+      while (month > 12) {
+        month -= 12;
+        year += 1;
+      }
+      while (month < 1) {
+        month += 12;
+        year -= 1;
+      }
+      return `${year}-${String(month).padStart(2, '0')}-25`;
+    } catch {
+      return getCreditCardDueDate(txDateStr);
+    }
+  };
+
+  const formatShortDueMonth = (dueStr) => {
+    try {
+      const parts = (dueStr || '').split('-');
+      if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
+      return dueStr || '';
+    } catch {
+      return dueStr || '';
+    }
+  };
+
+  const isSelectedPaymentCreditCard =
+    typeof isCreditCardMethod === 'function'
+      ? isCreditCardMethod(paymentMethod)
+      : (paymentMethod === 'cc_ar' || paymentMethod === 'cc_ca' || String(paymentMethod || '').startsWith('cc_'));
+
+  const txDayOfMonth = (() => {
+    try {
+      const parts = (date || '').split('-').map(Number);
+      return parts[2] || 0;
+    } catch {
+      return 0;
+    }
+  })();
+  const isEndOfMonthStatementWindow = txDayOfMonth >= 29 && txDayOfMonth <= 31;
 
   const handlePickReceiptImage = async () => {
     try {
@@ -152,6 +202,7 @@ export const AddTransactionModal = ({
   const onVoiceResultRef = useRef(null);
   const onVoiceErrorRef = useRef(null);
   const autoListenTimerRef = useRef(null);
+  const hasAutoStartedVoiceRef = useRef(false);
   const smartDraftRef = useRef(createSmartVoiceDraft());
   const smartSaveGuardRef = useRef(createDoubleSaveGuard());
 
@@ -162,6 +213,7 @@ export const AddTransactionModal = ({
   useEffect(() => {
     if (!visible) {
       if (autoListenTimerRef.current) clearTimeout(autoListenTimerRef.current);
+      hasAutoStartedVoiceRef.current = false;
       stopNativeVoiceListening();
       stopSpeech();
       setIsListeningVoice(false);
@@ -172,6 +224,19 @@ export const AddTransactionModal = ({
       smartSaveGuardRef.current.reset();
     }
   }, [visible]);
+
+  // Immediately start voice dictation when opened directly from the U3m Alarm widget (no button taps needed)
+  useEffect(() => {
+    if (visible && autoStartVoice && !editingTransaction && !hasAutoStartedVoiceRef.current) {
+      hasAutoStartedVoiceRef.current = true;
+      smartDraftRef.current = createSmartVoiceDraft();
+      smartSaveGuardRef.current.reset();
+      if (autoListenTimerRef.current) clearTimeout(autoListenTimerRef.current);
+      autoListenTimerRef.current = setTimeout(() => {
+        beginListening('oneLine');
+      }, 350);
+    }
+  }, [visible, autoStartVoice, editingTransaction]);
 
   useEffect(() => {
     const unsub = subscribeVoiceEvents({
@@ -278,19 +343,27 @@ export const AddTransactionModal = ({
         setPaymentMethod(editingTransaction.paymentMethod || 'csh');
         setToAccount(editingTransaction.toAccount || 'dc');
         setTargetCard(editingTransaction.targetCard || initialTargetCard || 'cc_ar');
+        const editDate = editingTransaction.date || new Date().toISOString().split('T')[0];
+        const defaultEditDue = getCreditCardDueDate(editDate);
+        const existingDue = editingTransaction.dueDate || defaultEditDue;
         setNote(editingTransaction.note || '');
-        setDate(editingTransaction.date || new Date().toISOString().split('T')[0]);
+        setDate(editDate);
+        setDueDate(existingDue);
+        setIsCustomDueDate(Boolean(editingTransaction.dueDate && editingTransaction.dueDate !== defaultEditDue));
         setReceiptUri(editingTransaction.receiptUri || null);
         setOneLineSentence('');
         return;
       }
 
       const initM = initialType === 'cc_pyd' ? 'cc_pyd' : (initialType === 'switch' ? 'switch' : (initialType === 'income' ? 'income' : 'expense'));
+      const todayStr = new Date().toISOString().split('T')[0];
       setMode(initM);
       setAmount('');
       setReceiptUri(null);
       setOneLineSentence('');
-      setDate(new Date().toISOString().split('T')[0]);
+      setDate(todayStr);
+      setDueDate(getCreditCardDueDate(todayStr));
+      setIsCustomDueDate(false);
 
       if (initM === 'cc_pyd') {
         setCategoryId('cc_pyd');
@@ -340,10 +413,17 @@ export const AddTransactionModal = ({
     }
   };
 
+  const handleDateChange = (newDateStr) => {
+    setDate(newDateStr);
+    if (!isCustomDueDate && /^\d{4}-\d{2}-\d{2}$/.test(newDateStr)) {
+      setDueDate(getCreditCardDueDate(newDateStr));
+    }
+  };
+
   const setQuickDate = (daysAgo) => {
     const d = new Date();
     d.setDate(d.getDate() - daysAgo);
-    setDate(d.toISOString().split('T')[0]);
+    handleDateChange(d.toISOString().split('T')[0]);
   };
 
   const handleSelectTargetCard = (cardId) => {
@@ -454,7 +534,7 @@ export const AddTransactionModal = ({
 
     const categoriesList = allExpenseCategories || EXPENSE_CATEGORIES;
     const pmList = allPaymentMethods || PAYMENT_METHODS;
-    const autoSaveEnabled = alertPrefs?.voiceAutoSaveEnabled !== false;
+    const autoSaveEnabled = forceAutoSave || alertPrefs?.voiceAutoSaveEnabled !== false;
 
     const outcome = processSmartVoiceTurn({
       draft: smartDraftRef.current,
@@ -849,13 +929,20 @@ export const AddTransactionModal = ({
       }
     }
 
+    const resolvedDate = date || editingTransaction?.date || new Date().toISOString().split('T')[0];
+    const resolvedDueDate =
+      txType === 'expense' && isSelectedPaymentCreditCard
+        ? ((dueDate && /^\d{4}-\d{2}-\d{2}$/.test(dueDate.trim())) ? dueDate.trim() : getCreditCardDueDate(resolvedDate))
+        : null;
+
     const payload = {
       type: txType,
       amount: numericAmount,
       categoryId: txCategoryId,
       note: txNote,
-      date: date || editingTransaction?.date || new Date().toISOString().split('T')[0],
+      date: resolvedDate,
       paymentMethod,
+      dueDate: resolvedDueDate,
       toAccount: mode === 'switch' ? toAccount : null,
       targetCard: mode === 'cc_pyd' ? targetCard : null,
       receiptUri: receiptUri || null,
@@ -1745,11 +1832,160 @@ export const AddTransactionModal = ({
               <TextInput
                 style={styles.dateInput}
                 value={date}
-                onChangeText={setDate}
+                onChangeText={handleDateChange}
                 placeholder="YYYY-MM-DD"
                 placeholderTextColor={COLORS.textMuted}
               />
             </View>
+
+            {/* Credit Card Due Date Selector (editable for statement rollover e.g. days 29–31) */}
+            {mode === 'expense' && isSelectedPaymentCreditCard && (() => {
+              const dueSameMonth = computeDueDateWithOffset(date, 0);
+              const dueNextMonth = computeDueDateWithOffset(date, 1);
+              const dueAfterNextMonth = computeDueDateWithOffset(date, 2);
+              const activeDue = dueDate || dueNextMonth;
+              return (
+                <View
+                  style={{
+                    marginTop: 10,
+                    marginBottom: 8,
+                    padding: 12,
+                    borderRadius: 12,
+                    backgroundColor: '#EFF6FF',
+                    borderWidth: 1.2,
+                    borderColor: isEndOfMonthStatementWindow ? '#F59E0B' : '#BFDBFE',
+                  }}
+                >
+                  <View
+                    style={[
+                      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+                      isArabic && { flexDirection: 'row-reverse' },
+                    ]}
+                  >
+                    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isArabic && { flexDirection: 'row-reverse' }]}>
+                      <MaterialCommunityIcons name="calendar-clock" size={17} color="#1D4ED8" />
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#1E3A8A' }}>
+                        {isArabic ? 'تاريخ استحقاق سداد البطاقة 💳' : 'Credit Card Due Date 💳'}
+                      </Text>
+                    </View>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#2563EB' }}>
+                      {activeDue}
+                    </Text>
+                  </View>
+
+                  {isEndOfMonthStatementWindow && (
+                    <View
+                      style={[
+                        {
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                          backgroundColor: '#FEF3C7',
+                          paddingHorizontal: 8,
+                          paddingVertical: 6,
+                          borderRadius: 8,
+                          marginBottom: 8,
+                          borderWidth: 1,
+                          borderColor: '#FCD34D',
+                        },
+                        isArabic && { flexDirection: 'row-reverse' },
+                      ]}
+                    >
+                      <MaterialCommunityIcons name="information-outline" size={15} color="#B45309" />
+                      <Text style={{ flex: 1, fontSize: 11, fontWeight: '700', color: '#92400E', textAlign: isArabic ? 'right' : 'left' }}>
+                        {isArabic
+                          ? 'معاملة نهاية الشهر (29–31): إذا صدر كشف الحساب بالفعل اختر «الشهر بعد القادم»'
+                          : 'End-of-month (29–31): If statement already issued, choose "+2 Months"'}
+                      </Text>
+                    </View>
+                  )}
+
+                  <View
+                    style={[
+                      { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
+                      isArabic && { flexDirection: 'row-reverse' },
+                    ]}
+                  >
+                    <TouchableOpacity
+                      onPress={() => {
+                        setDueDate(dueNextMonth);
+                        setIsCustomDueDate(false);
+                      }}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 7,
+                        borderRadius: 9,
+                        backgroundColor: activeDue === dueNextMonth ? '#1D4ED8' : '#FFFFFF',
+                        borderWidth: 1,
+                        borderColor: activeDue === dueNextMonth ? '#1D4ED8' : '#93C5FD',
+                      }}
+                    >
+                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: activeDue === dueNextMonth ? '#FFFFFF' : '#1E40AF' }}>
+                        {isArabic
+                          ? `الشهر القادم (${formatShortDueMonth(dueNextMonth)})`
+                          : `Next Month (${formatShortDueMonth(dueNextMonth)})`}
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      onPress={() => {
+                        setDueDate(dueAfterNextMonth);
+                        setIsCustomDueDate(true);
+                      }}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 7,
+                        borderRadius: 9,
+                        backgroundColor: activeDue === dueAfterNextMonth ? '#D97706' : '#FFFFFF',
+                        borderWidth: 1,
+                        borderColor: activeDue === dueAfterNextMonth ? '#D97706' : '#F59E0B',
+                      }}
+                    >
+                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: activeDue === dueAfterNextMonth ? '#FFFFFF' : '#B45309' }}>
+                        {isArabic
+                          ? `بعد القادم (${formatShortDueMonth(dueAfterNextMonth)})`
+                          : `+2 Months (${formatShortDueMonth(dueAfterNextMonth)})`}
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      onPress={() => {
+                        setDueDate(dueSameMonth);
+                        setIsCustomDueDate(true);
+                      }}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 7,
+                        borderRadius: 9,
+                        backgroundColor: activeDue === dueSameMonth ? '#059669' : '#FFFFFF',
+                        borderWidth: 1,
+                        borderColor: activeDue === dueSameMonth ? '#059669' : '#6EE7B7',
+                      }}
+                    >
+                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: activeDue === dueSameMonth ? '#FFFFFF' : '#047857' }}>
+                        {isArabic
+                          ? `الشهر الحالي (${formatShortDueMonth(dueSameMonth)})`
+                          : `This Month (${formatShortDueMonth(dueSameMonth)})`}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  <TextInput
+                    style={[
+                      styles.dateInput,
+                      { backgroundColor: '#FFFFFF', borderColor: '#93C5FD', marginTop: 2 },
+                    ]}
+                    value={dueDate}
+                    onChangeText={(val) => {
+                      setDueDate(val);
+                      setIsCustomDueDate(true);
+                    }}
+                    placeholder="YYYY-MM-25"
+                    placeholderTextColor={COLORS.textMuted}
+                  />
+                </View>
+              );
+            })()}
 
             {/* Note input */}
             <Text style={[styles.sectionLabel, isArabic && { textAlign: 'right' }]}>

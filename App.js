@@ -18,13 +18,14 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { InsightsScreen } from './src/screens/InsightsScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
-import { VoiceQueryModal } from './src/components/VoiceQueryModal';
+import { AddTransactionModal } from './src/components/AddTransactionModal';
 import { COLORS, NEON_GLOW } from './src/constants/theme';
 
 function MainApp() {
   const [activeTab, setActiveTab] = useState('home');
   const [externalVoiceTrigger, setExternalVoiceTrigger] = useState(0);
   const [widgetQuickVoiceMode, setWidgetQuickVoiceMode] = useState(false);
+  const widgetVoiceAutoSavedRef = React.useRef(false);
   const [enteredPin, setEnteredPin] = useState('');
   const [showLockPassword, setShowLockPassword] = useState(false);
   const [pinError, setPinError] = useState(false);
@@ -79,11 +80,27 @@ function MainApp() {
     return (
       <View style={[styles.container, { backgroundColor: '#0F172A' }]}>
         <StatusBar style="light" backgroundColor="#0F172A" />
-        <VoiceQueryModal
+        <AddTransactionModal
           visible={true}
+          initialType="expense"
+          autoStartVoice={true}
+          forceAutoSave={true}
+          onAutoSaved={() => {
+            widgetVoiceAutoSavedRef.current = true;
+          }}
           onClose={() => {
-            setWidgetQuickVoiceMode(false);
-            try { BackHandler.exitApp(); } catch (_) {}
+            const wasSaved = widgetVoiceAutoSavedRef.current;
+            widgetVoiceAutoSavedRef.current = false;
+            setExternalVoiceTrigger(0);
+            if (wasSaved) {
+              setTimeout(() => {
+                setWidgetQuickVoiceMode(false);
+                try { BackHandler.exitApp(); } catch (_) {}
+              }, 1800);
+            } else {
+              setWidgetQuickVoiceMode(false);
+              try { BackHandler.exitApp(); } catch (_) {}
+            }
           }}
         />
       </View>
