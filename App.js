@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, TouchableOpacity, LogBox, Image, Animated, Linking } from 'react-native';
+import { View, Text, TextInput, StyleSheet, TouchableOpacity, LogBox, Image, Animated, Linking, BackHandler } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
 const SPLASH_SCREEN_IMAGE = require('./assets/splash-screen.jpg');
@@ -18,11 +18,13 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { InsightsScreen } from './src/screens/InsightsScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
+import { VoiceQueryModal } from './src/components/VoiceQueryModal';
 import { COLORS, NEON_GLOW } from './src/constants/theme';
 
 function MainApp() {
   const [activeTab, setActiveTab] = useState('home');
   const [externalVoiceTrigger, setExternalVoiceTrigger] = useState(0);
+  const [widgetQuickVoiceMode, setWidgetQuickVoiceMode] = useState(false);
   const [enteredPin, setEnteredPin] = useState('');
   const [showLockPassword, setShowLockPassword] = useState(false);
   const [pinError, setPinError] = useState(false);
@@ -44,10 +46,12 @@ function MainApp() {
   const isLockRequired = Boolean(appPin || (biometricEnabled && biometricHardwareAvailable));
 
   // Support launching Masrofy's verified voice expense flow from external widgets (masrofy://voice)
+  // Bypasses fingerprint lock ONLY for the voice entry modal (balances & history remain locked).
   React.useEffect(() => {
     const handleDeepLink = (url) => {
       if (typeof url === 'string' && url.toLowerCase().startsWith('masrofy://voice')) {
         setActiveTab('home');
+        setWidgetQuickVoiceMode(true);
         setExternalVoiceTrigger((c) => c + 1);
       }
     };
@@ -63,13 +67,28 @@ function MainApp() {
   }, []);
 
   React.useEffect(() => {
-    if (!isLoading && isLockRequired && !isAppUnlocked && biometricEnabled && biometricHardwareAvailable) {
+    if (!isLoading && isLockRequired && !isAppUnlocked && !widgetQuickVoiceMode && biometricEnabled && biometricHardwareAvailable) {
       const timer = setTimeout(() => {
         unlockAppWithBiometrics();
       }, 250);
       return () => clearTimeout(timer);
     }
-  }, [isLoading, isLockRequired, isAppUnlocked, biometricEnabled, biometricHardwareAvailable]);
+  }, [isLoading, isLockRequired, isAppUnlocked, widgetQuickVoiceMode, biometricEnabled, biometricHardwareAvailable]);
+
+  if (!isLoading && isLockRequired && !isAppUnlocked && widgetQuickVoiceMode) {
+    return (
+      <View style={[styles.container, { backgroundColor: '#0F172A' }]}>
+        <StatusBar style="light" backgroundColor="#0F172A" />
+        <VoiceQueryModal
+          visible={true}
+          onClose={() => {
+            setWidgetQuickVoiceMode(false);
+            try { BackHandler.exitApp(); } catch (_) {}
+          }}
+        />
+      </View>
+    );
+  }
 
   if (!isLoading && isLockRequired && !isAppUnlocked) {
     const isFourDigitNumericPin = Boolean(appPin && /^\d{4}$/.test(appPin));

@@ -3,7 +3,7 @@
     "name": "مصروفي - Masrofy",
     "slug": "masrofy",
     "scheme": "masrofy",
-    "version": "2.4.1",
+    "version": "2.4.2",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
