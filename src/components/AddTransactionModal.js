@@ -234,7 +234,7 @@ export const AddTransactionModal = ({
       if (autoListenTimerRef.current) clearTimeout(autoListenTimerRef.current);
       autoListenTimerRef.current = setTimeout(() => {
         beginListening('oneLine');
-      }, 350);
+      }, 120);
     }
   }, [visible, autoStartVoice, editingTransaction]);
 

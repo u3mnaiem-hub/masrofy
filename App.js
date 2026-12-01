@@ -424,9 +424,26 @@ function MainApp() {
 export default function App() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
+  const [skipSplashForWidget, setSkipSplashForWidget] = useState(false);
   const splashOpacity = React.useRef(new Animated.Value(1)).current;
 
   React.useEffect(() => {
+    Linking.getInitialURL()
+      .then((url) => {
+        if (typeof url === 'string' && url.toLowerCase().startsWith('masrofy://voice')) {
+          setSkipSplashForWidget(true);
+          setShowSplash(false);
+        }
+      })
+      .catch(() => {});
+
+    const sub = Linking.addEventListener('url', (event) => {
+      if (typeof event?.url === 'string' && event.url.toLowerCase().startsWith('masrofy://voice')) {
+        setSkipSplashForWidget(true);
+        setShowSplash(false);
+      }
+    });
+
     async function prepare() {
       try {
         await Font.loadAsync(MaterialCommunityIcons.font);
@@ -437,10 +454,17 @@ export default function App() {
       }
     }
     prepare();
+    return () => {
+      try { sub?.remove(); } catch (_) {}
+    };
   }, []);
 
   React.useEffect(() => {
     if (!fontsLoaded) return;
+    if (skipSplashForWidget) {
+      setShowSplash(false);
+      return;
+    }
     const timer = setTimeout(() => {
       Animated.timing(splashOpacity, {
         toValue: 0,
@@ -451,7 +475,7 @@ export default function App() {
       });
     }, 2000);
     return () => clearTimeout(timer);
-  }, [fontsLoaded, splashOpacity]);
+  }, [fontsLoaded, skipSplashForWidget, splashOpacity]);
 
   return (
     <View style={{ flex: 1, backgroundColor: '#020B1C' }}>
