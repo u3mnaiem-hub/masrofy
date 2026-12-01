@@ -648,6 +648,27 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
         }
     }
 
+    @ReactMethod
+    fun finishAndRemoveTask() {
+        UiThreadUtil.runOnUiThread {
+            val activity = reactApplicationContext.currentActivity
+            try {
+                if (activity != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        activity.finishAndRemoveTask()
+                    } else {
+                        activity.finish()
+                    }
+                }
+            } catch (_: Exception) {
+                try {
+                    activity?.finish()
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
     private fun destroyRecognizer() {
         try {
             speechRecognizer?.stopListening()

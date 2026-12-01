@@ -11,6 +11,8 @@ import {
   Image,
   useWindowDimensions,
   DevSettings,
+  NativeModules,
+  BackHandler,
 } from 'react-native';
 
 const GOLD_LOGO_IMAGE = require('../../assets/masrofy-gold-logo.jpg');
@@ -742,12 +744,37 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
           editingTransaction={editingTransaction}
           autoStartVoice={modalAutoVoice}
           forceAutoSave={modalAutoVoice}
-          onAutoSaved={(msg) => showVoiceSnackbar(msg)}
+          onAutoSaved={(msg) => {
+            showVoiceSnackbar(msg);
+            if (modalAutoVoice) {
+              setTimeout(() => {
+                try {
+                  if (NativeModules.VoiceInputModule?.finishAndRemoveTask) {
+                    NativeModules.VoiceInputModule.finishAndRemoveTask();
+                    return;
+                  }
+                } catch (_) {}
+                try { BackHandler.exitApp(); } catch (_) {}
+              }, 1600);
+            }
+          }}
           onClose={() => {
+            const wasWidgetVoice = modalAutoVoice;
             setModalVisible(false);
             setModalAutoVoice(false);
             setEditingTransaction(null);
             setHomeViewTrigger((v) => v + 1);
+            if (wasWidgetVoice) {
+              // If user closed without saving, still remove from Recent Apps cleanly
+              setTimeout(() => {
+                try {
+                  if (NativeModules.VoiceInputModule?.finishAndRemoveTask) {
+                    NativeModules.VoiceInputModule.finishAndRemoveTask();
+                    return;
+                  }
+                } catch (_) {}
+              }, 1700);
+            }
           }}
         />
 

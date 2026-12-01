@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, TouchableOpacity, LogBox, Image, Animated, Linking, BackHandler } from 'react-native';
+import { View, Text, TextInput, StyleSheet, TouchableOpacity, LogBox, Image, Animated, Linking, BackHandler, NativeModules } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
 const SPLASH_SCREEN_IMAGE = require('./assets/splash-screen.jpg');
@@ -76,6 +76,17 @@ function MainApp() {
     }
   }, [isLoading, isLockRequired, isAppUnlocked, widgetQuickVoiceMode, biometricEnabled, biometricHardwareAvailable]);
 
+  const closeWidgetAndRemoveFromRecents = () => {
+    setWidgetQuickVoiceMode(false);
+    try {
+      if (NativeModules.VoiceInputModule && typeof NativeModules.VoiceInputModule.finishAndRemoveTask === 'function') {
+        NativeModules.VoiceInputModule.finishAndRemoveTask();
+        return;
+      }
+    } catch (_) {}
+    try { BackHandler.exitApp(); } catch (_) {}
+  };
+
   if (!isLoading && isLockRequired && !isAppUnlocked && widgetQuickVoiceMode) {
     return (
       <View style={[styles.container, { backgroundColor: '#0F172A' }]}>
@@ -94,12 +105,10 @@ function MainApp() {
             setExternalVoiceTrigger(0);
             if (wasSaved) {
               setTimeout(() => {
-                setWidgetQuickVoiceMode(false);
-                try { BackHandler.exitApp(); } catch (_) {}
-              }, 1800);
+                closeWidgetAndRemoveFromRecents();
+              }, 1600);
             } else {
-              setWidgetQuickVoiceMode(false);
-              try { BackHandler.exitApp(); } catch (_) {}
+              closeWidgetAndRemoveFromRecents();
             }
           }}
         />
