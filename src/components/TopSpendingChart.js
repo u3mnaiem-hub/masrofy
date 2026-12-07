@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../constants/theme';
@@ -6,6 +6,7 @@ import { useExpense } from '../context/ExpenseContext';
 
 export const TopSpendingChart = ({ onSeeAll }) => {
   const { categoryBreakdown, currency, formatAmount, isArabic, isDarkMode, themeColors } = useExpense();
+  const [expanded, setExpanded] = useState(false);
 
   if (!categoryBreakdown || categoryBreakdown.length === 0) {
     return null;
@@ -15,112 +16,167 @@ export const TopSpendingChart = ({ onSeeAll }) => {
   const topCategories = categoryBreakdown.slice(0, 4);
 
   return (
-    <View style={[styles.card, SHADOWS.small, isDarkMode && { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}>
-      {/* Header */}
-      <View style={[styles.header, isArabic && { flexDirection: 'row-reverse' }]}>
+    <View
+      style={[
+        styles.card,
+        SHADOWS.small,
+        { borderColor: isDarkMode ? themeColors.border : themeColors.primaryLight },
+        isDarkMode && { backgroundColor: themeColors.surface },
+        themeColors.isGradient && { experimental_backgroundImage: themeColors.cardGradientCss },
+      ]}
+    >
+      {/* Collapsible Title Header (Shows ONLY title until tapped) */}
+      <TouchableOpacity
+        style={[
+          styles.header,
+          { marginBottom: expanded ? 12 : 0 },
+          isArabic && { flexDirection: 'row-reverse' },
+        ]}
+        onPress={() => setExpanded((prev) => !prev)}
+        activeOpacity={0.75}
+      >
         <View style={[styles.titleRow, isArabic && { flexDirection: 'row-reverse' }]}>
-          <MaterialCommunityIcons name="chart-bar" size={20} color={isDarkMode ? themeColors.primary : COLORS.primaryDark} />
+          <MaterialCommunityIcons name="chart-bar" size={20} color={isDarkMode ? themeColors.primary : themeColors.primaryDark} />
           <Text style={[styles.title, isDarkMode && { color: themeColors.textPrimary }]}>
             {isArabic ? 'أكثر البنود استهلاكاً' : 'Top Spends'}
           </Text>
         </View>
-        {onSeeAll && (
-          <TouchableOpacity onPress={onSeeAll}>
-            <Text style={[styles.seeAllText, isDarkMode && { color: themeColors.primary }]}>{isArabic ? 'التفاصيل كاملة' : 'Full Details'}</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-
-      {/* #1 Top Category Spotlight Banner */}
-      {topCategory && (
         <View
-          style={[
-            styles.topSpotlight,
-            isDarkMode
-              ? { backgroundColor: themeColors.surfaceSecondary, borderColor: themeColors.border }
-              : { backgroundColor: topCategory.category.bgColor, borderColor: topCategory.category.color },
-            isArabic && { flexDirection: 'row-reverse' },
-          ]}
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 14,
+            backgroundColor: isDarkMode ? themeColors.surfaceSecondary : themeColors.primaryUltraLight,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderWidth: 1,
+            borderColor: isDarkMode ? themeColors.border : themeColors.primaryLight,
+          }}
         >
-          <View
-            style={[
-              styles.spotlightRight,
-              isArabic ? { flexDirection: 'row-reverse', marginLeft: 8 } : { marginRight: 8 },
-            ]}
-          >
-            <View style={[styles.spotlightIconBox, { backgroundColor: isDarkMode ? themeColors.primaryLight : topCategory.category.color }]}>
-              <MaterialCommunityIcons name={topCategory.category.icon} size={22} color={isDarkMode ? themeColors.primary : '#FFFFFF'} />
-            </View>
-            <View style={[{ flex: 1 }, isArabic && { alignItems: 'flex-end' }]}>
-              <View style={[styles.tagBadge, isDarkMode && { backgroundColor: themeColors.primaryLight, borderColor: themeColors.border, borderWidth: 1 }, isArabic && { alignSelf: 'flex-end' }]}>
-                <Text style={[styles.tagText, isDarkMode && { color: themeColors.primary }]}>{isArabic ? 'الأعلى استهلاكاً 🔥' : 'Top Spend 🔥'}</Text>
-              </View>
-              <Text
-                style={[styles.spotlightName, isDarkMode && { color: themeColors.textPrimary }, isArabic && { textAlign: 'right' }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit={true}
-                minimumFontScale={0.8}
-              >
-                {isArabic ? (topCategory.category.nameAr || topCategory.category.name) : topCategory.category.name}
-              </Text>
-            </View>
-          </View>
+          <MaterialCommunityIcons
+            name={expanded ? 'chevron-up' : 'chevron-down'}
+            size={20}
+            color={isDarkMode ? themeColors.primary : themeColors.primaryDark}
+          />
+        </View>
+      </TouchableOpacity>
 
-          <View style={[styles.spotlightLeft, isArabic && { alignItems: 'flex-start' }]}>
-            <Text
-              style={[styles.spotlightAmount, { color: isDarkMode ? themeColors.expense : topCategory.category.color }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit={true}
-              minimumFontScale={0.8}
+      {expanded && (
+        <View
+          style={{
+            paddingTop: 12,
+            borderTopWidth: 1,
+            borderTopColor: isDarkMode ? themeColors.border : themeColors.borderLight,
+          }}
+        >
+          {onSeeAll && (
+            <View
+              style={{
+                flexDirection: isArabic ? 'row-reverse' : 'row',
+                justifyContent: 'flex-end',
+                marginBottom: 10,
+              }}
             >
-              {formatAmount(topCategory.total)} {currency.symbol}
-            </Text>
-            <Text style={[styles.spotlightPercent, isDarkMode && { color: themeColors.textSecondary }]}>
-              {Math.round(topCategory.percentage)}% {isArabic ? 'من الصرف' : 'of spending'}
-            </Text>
+              <TouchableOpacity onPress={onSeeAll} activeOpacity={0.75}>
+                <Text style={[styles.seeAllText, { color: isDarkMode ? themeColors.primary : themeColors.primaryDark }]}>
+                  {isArabic ? 'التفاصيل كاملة ⬅️' : 'Full Details ➡️'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* #1 Top Category Spotlight Banner */}
+          {topCategory && (
+            <View
+              style={[
+                styles.topSpotlight,
+                isDarkMode
+                  ? { backgroundColor: themeColors.surfaceSecondary, borderColor: themeColors.border }
+                  : { backgroundColor: topCategory.category.bgColor, borderColor: topCategory.category.color },
+                isArabic && { flexDirection: 'row-reverse' },
+              ]}
+            >
+              <View
+                style={[
+                  styles.spotlightRight,
+                  isArabic ? { flexDirection: 'row-reverse', marginLeft: 8 } : { marginRight: 8 },
+                ]}
+              >
+                <View style={[styles.spotlightIconBox, { backgroundColor: isDarkMode ? themeColors.primaryLight : topCategory.category.color }]}>
+                  <MaterialCommunityIcons name={topCategory.category.icon} size={22} color={isDarkMode ? themeColors.primary : '#FFFFFF'} />
+                </View>
+                <View style={[{ flex: 1 }, isArabic && { alignItems: 'flex-end' }]}>
+                  <View style={[styles.tagBadge, isDarkMode && { backgroundColor: themeColors.primaryLight, borderColor: themeColors.border, borderWidth: 1 }, isArabic && { alignSelf: 'flex-end' }]}>
+                    <Text style={[styles.tagText, isDarkMode && { color: themeColors.primary }]}>{isArabic ? 'الأعلى استهلاكاً 🔥' : 'Top Spend 🔥'}</Text>
+                  </View>
+                  <Text
+                    style={[styles.spotlightName, isDarkMode && { color: themeColors.textPrimary }, isArabic && { textAlign: 'right' }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit={true}
+                    minimumFontScale={0.8}
+                  >
+                    {isArabic ? (topCategory.category.nameAr || topCategory.category.name) : topCategory.category.name}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={[styles.spotlightLeft, isArabic && { alignItems: 'flex-start' }]}>
+                <Text
+                  style={[styles.spotlightAmount, { color: isDarkMode ? themeColors.expense : topCategory.category.color }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit={true}
+                  minimumFontScale={0.8}
+                >
+                  {formatAmount(topCategory.total)} {currency.symbol}
+                </Text>
+                <Text style={[styles.spotlightPercent, isDarkMode && { color: themeColors.textSecondary }]}>
+                  {Math.round(topCategory.percentage)}% {isArabic ? 'من الصرف' : 'of spending'}
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {/* Visual Bar Charts */}
+          <View style={styles.barsContainer}>
+            {topCategories.map((item, idx) => {
+              const darkBarColor = idx % 2 === 0 ? themeColors.primary : themeColors.info;
+              return (
+                <View key={item.category.id} style={styles.barItem}>
+                  <View style={[styles.barHeader, isArabic && { flexDirection: 'row-reverse' }]}>
+                    <View style={[styles.barRightInfo, isArabic && { flexDirection: 'row-reverse' }]}>
+                      <View style={[styles.miniDot, { backgroundColor: isDarkMode ? darkBarColor : item.category.color }]} />
+                      <Text style={[styles.barName, isDarkMode && { color: themeColors.textPrimary }]} numberOfLines={1}>
+                        {isArabic ? (item.category.nameAr || item.category.name) : item.category.name}
+                      </Text>
+                    </View>
+
+                    <View style={[styles.barLeftInfo, isArabic && { flexDirection: 'row-reverse' }]}>
+                      <Text style={[styles.barAmount, isDarkMode && { color: themeColors.textPrimary }]}>
+                        {formatAmount(item.total)} {currency.symbol}
+                      </Text>
+                      <Text style={[styles.barPercent, isDarkMode && { color: themeColors.textSecondary }]}>
+                        ({Math.round(item.percentage)}%)
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={[styles.track, isDarkMode && { backgroundColor: themeColors.primaryUltraLight }, isArabic && { flexDirection: 'row-reverse' }]}>
+                    <View
+                      style={[
+                        styles.fill,
+                        {
+                          width: `${Math.max(item.percentage, 4)}%`,
+                          backgroundColor: isDarkMode ? darkBarColor : item.category.color,
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+              );
+            })}
           </View>
         </View>
       )}
-
-      {/* Visual Bar Charts */}
-      <View style={styles.barsContainer}>
-        {topCategories.map((item, idx) => {
-          const darkBarColor = idx % 2 === 0 ? themeColors.primary : themeColors.info;
-          return (
-            <View key={item.category.id} style={styles.barItem}>
-              <View style={[styles.barHeader, isArabic && { flexDirection: 'row-reverse' }]}>
-                <View style={[styles.barRightInfo, isArabic && { flexDirection: 'row-reverse' }]}>
-                  <View style={[styles.miniDot, { backgroundColor: isDarkMode ? darkBarColor : item.category.color }]} />
-                  <Text style={[styles.barName, isDarkMode && { color: themeColors.textPrimary }]} numberOfLines={1}>
-                    {item.category.name}
-                  </Text>
-                </View>
-
-                <View style={[styles.barLeftInfo, isArabic && { flexDirection: 'row-reverse' }]}>
-                  <Text style={[styles.barAmount, isDarkMode && { color: themeColors.textPrimary }]}>
-                    {formatAmount(item.total)} {currency.symbol}
-                  </Text>
-                  <Text style={[styles.barPercent, isDarkMode && { color: themeColors.textSecondary }]}>
-                    ({Math.round(item.percentage)}%)
-                  </Text>
-                </View>
-              </View>
-
-              <View style={[styles.track, isDarkMode && { backgroundColor: themeColors.primaryUltraLight }, isArabic && { flexDirection: 'row-reverse' }]}>
-                <View
-                  style={[
-                    styles.fill,
-                    {
-                      width: `${Math.max(item.percentage, 4)}%`,
-                      backgroundColor: isDarkMode ? darkBarColor : item.category.color,
-                    },
-                  ]}
-                />
-              </View>
-            </View>
-          );
-        })}
-      </View>
     </View>
   );
 };

@@ -375,8 +375,14 @@ function MainApp() {
   ];
 
   return (
-    <View style={[styles.container, isDarkMode && { backgroundColor: themeColors.background }]}>
-      <StatusBar style={isDarkMode ? 'light' : 'dark'} backgroundColor={isDarkMode ? themeColors.background : COLORS.background} />
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: themeColors.background },
+        themeColors.isGradient && { experimental_backgroundImage: themeColors.canvasGradientCss },
+      ]}
+    >
+      <StatusBar style={isDarkMode ? 'light' : 'dark'} backgroundColor={themeColors.background} />
       {/* Active Screen View */}
       <View style={styles.screenContainer}>{renderScreen()}</View>
 
@@ -385,7 +391,9 @@ function MainApp() {
         style={[
           styles.bottomNav,
           isArabic && { flexDirection: 'row-reverse' },
+          { borderTopColor: isDarkMode ? themeColors.border : themeColors.primaryLight },
           isDarkMode && { backgroundColor: themeColors.surface, borderTopColor: themeColors.border },
+          themeColors.isGradient && { experimental_backgroundImage: themeColors.cardGradientCss },
           { paddingBottom: Math.max(insets.bottom, 12) + 8 },
         ]}
       >

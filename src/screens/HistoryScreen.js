@@ -163,9 +163,21 @@ export const HistoryScreen = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, isDarkMode && { backgroundColor: themeColors.background }]}>
+    <SafeAreaView
+      style={[
+        styles.safeArea,
+        { backgroundColor: themeColors.background },
+        themeColors.isGradient && { experimental_backgroundImage: themeColors.canvasGradientCss },
+      ]}
+    >
       {/* Header */}
-      <View style={[styles.header, isDarkMode && { backgroundColor: themeColors.surface, borderBottomColor: themeColors.border }]}>
+      <View
+        style={[
+          styles.header,
+          isDarkMode && { backgroundColor: themeColors.surface, borderBottomColor: themeColors.border },
+          themeColors.isGradient && { experimental_backgroundImage: themeColors.cardGradientCss },
+        ]}
+      >
         <Text style={[styles.headerTitle, isDarkMode && { color: themeColors.textPrimary }]}>
           {activeTab === 'current'
             ? isArabic ? 'سجل المعاملات (من الأحدث للأقدم)' : 'Transaction History (Newest First)'

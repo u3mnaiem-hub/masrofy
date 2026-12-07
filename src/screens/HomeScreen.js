@@ -76,6 +76,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
   const [smartModalVisible, setSmartModalVisible] = useState(false);
   const [smartModalTab, setSmartModalTab] = useState('recurring');
   const [helpModalVisible, setHelpModalVisible] = useState(false);
+  const [monthCardExpanded, setMonthCardExpanded] = useState(false);
   const [homeViewTrigger, setHomeViewTrigger] = useState(0);
   const [voiceSnackbarText, setVoiceSnackbarText] = useState('');
   const snackbarTimerRef = useRef(null);
@@ -196,10 +197,28 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
   const recentTransactions = monthTransactions.slice(0, 6);
 
   return (
-    <SafeAreaView style={[styles.safeArea, isDarkMode && { backgroundColor: themeColors.background }]}>
-      <View style={[styles.container, isDarkMode && { backgroundColor: themeColors.background }]}>
+    <SafeAreaView
+      style={[
+        styles.safeArea,
+        { backgroundColor: themeColors.background },
+        themeColors.isGradient && { experimental_backgroundImage: themeColors.canvasGradientCss },
+      ]}
+    >
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: themeColors.isGradient ? 'transparent' : themeColors.background },
+        ]}
+      >
         {/* Top App Header Area */}
-        <View style={[styles.headerContainer, { borderBottomColor: themeColors.primaryLight, borderBottomWidth: 2 }, isDarkMode && { backgroundColor: themeColors.surface, borderBottomColor: themeColors.border }]}>
+        <View
+          style={[
+            styles.headerContainer,
+            { borderBottomColor: themeColors.primaryLight, borderBottomWidth: 2 },
+            isDarkMode && { backgroundColor: themeColors.surface, borderBottomColor: themeColors.border },
+            themeColors.isGradient && { experimental_backgroundImage: themeColors.cardGradientCss },
+          ]}
+        >
           {/* Top Row: App Logo & Gold Brand Plaque Image + Settings Buttons */}
           <View style={[styles.brandingRow, isArabic && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.branding, isArabic && { flexDirection: 'row-reverse' }]}>
@@ -590,98 +609,203 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
               viewTrigger={homeViewTrigger}
             />
 
-              {/* Cycle Starting Capital & New Month Rollover Card */}
-              <TouchableOpacity
+              {/* Cycle Starting Capital & New Month Rollover Card (Collapsible Dropdown: Title only until tapped) */}
+              <View
                 style={[
                   styles.startFundsCard,
                   SHADOWS.small,
-                  isDarkMode && { backgroundColor: themeColors.surface, borderColor: themeColors.border },
+                  { borderColor: isDarkMode ? themeColors.border : themeColors.primaryLight },
+                  isDarkMode && { backgroundColor: themeColors.surface },
+                  themeColors.isGradient && { experimental_backgroundImage: themeColors.cardGradientCss },
                 ]}
-                onPress={() => setCycleModalVisible(true)}
-                activeOpacity={0.85}
               >
-                <View style={[styles.startFundsHeader, isArabic && { flexDirection: 'row-reverse' }]}>
-                  <Text style={[styles.startFundsTitle, isDarkMode && { color: themeColors.textPrimary }]}>
-                    {isArabic ? 'بيانات الشهر والتواريخ' : 'Month Data & Dates'}
-                  </Text>
-                  <View style={[styles.dateBadge, isArabic && { flexDirection: 'row-reverse' }, isDarkMode && { backgroundColor: themeColors.surfaceSecondary, borderWidth: 1, borderColor: themeColors.border }]}>
-                    <MaterialCommunityIcons name="calendar-range" size={14} color={isDarkMode ? themeColors.primary : '#3730A3'} />
-                    <Text style={[styles.dateBadgeText, isDarkMode && { color: themeColors.textPrimary }]}>
-                      {isArabic
-                        ? `${balances.cycleStartDate} ⬅️ ${balances.cycleEndDate} ✎`
-                        : `${balances.cycleStartDate} ➡️ ${balances.cycleEndDate} ✎`}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={[styles.startFundsRow, isArabic && { flexDirection: 'row-reverse' }]}>
-                  <View style={styles.startItem}>
-                    <Text style={[styles.startItemVal, isDarkMode && { color: themeColors.textPrimary }]}>{formatAmount(balances.startCsh)} {currency.symbol}</Text>
-                    <Text style={[styles.startItemLbl, isDarkMode && { color: themeColors.textSecondary }]}>
-                      {isArabic ? 'كاش (بداية)' : 'Cash (Start)'}
-                    </Text>
-                  </View>
-
-                  <View style={[styles.startItemDivider, isDarkMode && { backgroundColor: themeColors.border }]} />
-
-                  <View style={styles.startItem}>
-                    <Text style={[styles.startItemVal, isDarkMode && { color: themeColors.textPrimary }]}>{formatAmount(balances.startDc)} {currency.symbol}</Text>
-                    <Text style={[styles.startItemLbl, isDarkMode && { color: themeColors.textSecondary }]}>
-                      {isArabic ? 'DC / حساب بنكي' : 'DC / Bank Account'}
-                    </Text>
-                  </View>
-
-                  <View style={[styles.startItemDivider, isDarkMode && { backgroundColor: themeColors.border }]} />
-
-                  <View style={styles.startItem}>
-                    <Text style={[styles.startItemVal, { color: themeColors.primaryDark }, isDarkMode && { color: themeColors.primary }]}>
-                      {formatAmount(balances.totalStartedWith)} {currency.symbol}
-                    </Text>
-                    <Text style={[styles.startItemLbl, isDarkMode && { color: themeColors.textSecondary }]}>
-                      {isArabic ? 'إجمالي البداية' : 'Total Starting Base'}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Direct "شهر جديد" Button right inside the Cycle Card */}
-                <View
+                <TouchableOpacity
                   style={[
-                    {
-                      marginTop: 12,
-                      paddingTop: 10,
-                      borderTopWidth: 1,
-                      borderTopColor: '#F1F5F9',
-                      flexDirection: isArabic ? 'row-reverse' : 'row',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    },
+                    styles.startFundsHeader,
+                    { marginBottom: monthCardExpanded ? 12 : 0 },
+                    isArabic && { flexDirection: 'row-reverse' },
                   ]}
+                  onPress={() => setMonthCardExpanded((prev) => !prev)}
+                  activeOpacity={0.75}
                 >
-                  <Text style={{ fontSize: 11, color: COLORS.textSecondary, fontWeight: '600', flex: 1, textAlign: isArabic ? 'right' : 'left' }}>
-                    {isArabic
-                      ? 'اضغط لبدء شهر جديد وترحيل الكاش ومستحقات الكروت تلقائياً'
-                      : 'Tap to start a new month & auto-rollover remaining Cash & CC dues'}
-                  </Text>
-                  <TouchableOpacity
-                    style={{
-                      backgroundColor: themeColors.primary,
-                      paddingHorizontal: 12,
-                      paddingVertical: 7,
-                      borderRadius: 10,
-                      flexDirection: isArabic ? 'row-reverse' : 'row',
-                      alignItems: 'center',
-                      gap: 5,
-                    }}
-                    onPress={handleOpenRollover}
-                    activeOpacity={0.8}
-                  >
-                    <MaterialCommunityIcons name="calendar-sync" size={15} color="#FFFFFF" />
-                    <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
-                      {isArabic ? 'ترحيل وشهر جديد' : 'Rollover'}
+                  <View style={{ flexDirection: isArabic ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
+                    <MaterialCommunityIcons
+                      name="calendar-month-outline"
+                      size={20}
+                      color={isDarkMode ? themeColors.primary : themeColors.primaryDark}
+                    />
+                    <Text style={[styles.startFundsTitle, { fontSize: 14.5, fontWeight: '800' }, isDarkMode && { color: themeColors.textPrimary }]}>
+                      {isArabic ? 'بيانات الشهر والتواريخ' : 'Month Data & Dates'}
                     </Text>
-                  </TouchableOpacity>
-                </View>
-              </TouchableOpacity>
+                  </View>
+                  <View
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: 14,
+                      backgroundColor: isDarkMode ? themeColors.surfaceSecondary : themeColors.primaryUltraLight,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderWidth: 1,
+                      borderColor: isDarkMode ? themeColors.border : themeColors.primaryLight,
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name={monthCardExpanded ? 'chevron-up' : 'chevron-down'}
+                      size={20}
+                      color={isDarkMode ? themeColors.primary : themeColors.primaryDark}
+                    />
+                  </View>
+                </TouchableOpacity>
+
+                {monthCardExpanded && (
+                  <View
+                    style={{
+                      paddingTop: 12,
+                      borderTopWidth: 1,
+                      borderTopColor: isDarkMode ? themeColors.border : themeColors.borderLight,
+                    }}
+                  >
+                    <TouchableOpacity
+                      onPress={() => setCycleModalVisible(true)}
+                      activeOpacity={0.8}
+                      style={{ gap: 12 }}
+                    >
+                      <View
+                        style={[
+                          {
+                            flexDirection: isArabic ? 'row-reverse' : 'row',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 11.5,
+                            fontWeight: '700',
+                            color: isDarkMode ? themeColors.textSecondary : COLORS.textSecondary,
+                          }}
+                        >
+                          {isArabic ? 'فترة الدورة الحالية (اضغط للتعديل):' : 'Current Cycle Period (Tap to edit):'}
+                        </Text>
+                        <View
+                          style={[
+                            styles.dateBadge,
+                            isArabic && { flexDirection: 'row-reverse' },
+                            { backgroundColor: isDarkMode ? themeColors.surfaceSecondary : themeColors.primaryLight },
+                            isDarkMode && { borderWidth: 1, borderColor: themeColors.border },
+                          ]}
+                        >
+                          <MaterialCommunityIcons
+                            name="calendar-range"
+                            size={14}
+                            color={isDarkMode ? themeColors.primary : themeColors.primaryDark}
+                          />
+                          <Text
+                            style={[
+                              styles.dateBadgeText,
+                              { color: isDarkMode ? themeColors.textPrimary : themeColors.primaryDark },
+                            ]}
+                          >
+                            {isArabic
+                              ? `${balances.cycleStartDate} ⬅️ ${balances.cycleEndDate} ✎`
+                              : `${balances.cycleStartDate} ➡️ ${balances.cycleEndDate} ✎`}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View style={[styles.startFundsRow, isArabic && { flexDirection: 'row-reverse' }]}>
+                        <View style={styles.startItem}>
+                          <Text style={[styles.startItemVal, isDarkMode && { color: themeColors.textPrimary }]}>
+                            {formatAmount(balances.startCsh)} {currency.symbol}
+                          </Text>
+                          <Text style={[styles.startItemLbl, isDarkMode && { color: themeColors.textSecondary }]}>
+                            {isArabic ? 'كاش (بداية)' : 'Cash (Start)'}
+                          </Text>
+                        </View>
+
+                        <View style={[styles.startItemDivider, isDarkMode && { backgroundColor: themeColors.border }]} />
+
+                        <View style={styles.startItem}>
+                          <Text style={[styles.startItemVal, isDarkMode && { color: themeColors.textPrimary }]}>
+                            {formatAmount(balances.startDc)} {currency.symbol}
+                          </Text>
+                          <Text style={[styles.startItemLbl, isDarkMode && { color: themeColors.textSecondary }]}>
+                            {isArabic ? 'DC / حساب بنكي' : 'DC / Bank Account'}
+                          </Text>
+                        </View>
+
+                        <View style={[styles.startItemDivider, isDarkMode && { backgroundColor: themeColors.border }]} />
+
+                        <View style={styles.startItem}>
+                          <Text
+                            style={[
+                              styles.startItemVal,
+                              { color: themeColors.primaryDark },
+                              isDarkMode && { color: themeColors.primary },
+                            ]}
+                          >
+                            {formatAmount(balances.totalStartedWith)} {currency.symbol}
+                          </Text>
+                          <Text style={[styles.startItemLbl, isDarkMode && { color: themeColors.textSecondary }]}>
+                            {isArabic ? 'إجمالي البداية' : 'Total Starting Base'}
+                          </Text>
+                        </View>
+                      </View>
+                    </TouchableOpacity>
+
+                    {/* Direct "شهر جديد" Button right inside the Cycle Dropdown */}
+                    <View
+                      style={{
+                        marginTop: 12,
+                        paddingTop: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: isDarkMode ? themeColors.border : '#F1F5F9',
+                        flexDirection: isArabic ? 'row-reverse' : 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          color: isDarkMode ? themeColors.textSecondary : COLORS.textSecondary,
+                          fontWeight: '600',
+                          flex: 1,
+                          textAlign: isArabic ? 'right' : 'left',
+                        }}
+                      >
+                        {isArabic
+                          ? 'اضغط لبدء شهر جديد وترحيل الكاش ومستحقات الكروت تلقائياً'
+                          : 'Tap to start a new month & auto-rollover remaining Cash & CC dues'}
+                      </Text>
+                      <TouchableOpacity
+                        style={[
+                          {
+                            backgroundColor: themeColors.primary,
+                            paddingHorizontal: 12,
+                            paddingVertical: 7,
+                            borderRadius: 10,
+                            flexDirection: isArabic ? 'row-reverse' : 'row',
+                            alignItems: 'center',
+                            gap: 5,
+                          },
+                          themeColors.isGradient && { experimental_backgroundImage: themeColors.heroGradientCss },
+                        ]}
+                        onPress={handleOpenRollover}
+                        activeOpacity={0.8}
+                      >
+                        <MaterialCommunityIcons name="calendar-sync" size={15} color="#FFFFFF" />
+                        <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
+                          {isArabic ? 'ترحيل وشهر جديد' : 'Rollover'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                )}
+              </View>
 
               {/* Top Spending Categories Visual Chart */}
               <TopSpendingChart onSeeAll={onNavigateToHistory} />

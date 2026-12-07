@@ -200,8 +200,21 @@ export const InsightsScreen = () => {
   }, [archivedMonths, balances.realTotalSpent, balances.daysElapsed, isArabic]);
 
   return (
-    <SafeAreaView style={[styles.safeArea, isDarkMode && { backgroundColor: themeColors.background }]}>
-      <View style={[styles.header, { alignItems: 'center', justifyContent: 'center', borderBottomColor: themeColors.primaryLight, borderBottomWidth: 2 }, isDarkMode && { backgroundColor: themeColors.surface, borderBottomColor: themeColors.border }]}>
+    <SafeAreaView
+      style={[
+        styles.safeArea,
+        { backgroundColor: themeColors.background },
+        themeColors.isGradient && { experimental_backgroundImage: themeColors.canvasGradientCss },
+      ]}
+    >
+      <View
+        style={[
+          styles.header,
+          { alignItems: 'center', justifyContent: 'center', borderBottomColor: themeColors.primaryLight, borderBottomWidth: 2 },
+          isDarkMode && { backgroundColor: themeColors.surface, borderBottomColor: themeColors.border },
+          themeColors.isGradient && { experimental_backgroundImage: themeColors.cardGradientCss },
+        ]}
+      >
         <View style={{ alignItems: 'center', justifyContent: 'center', width: '100%' }}>
           <Text style={[styles.headerTitle, { textAlign: 'center', color: isDarkMode ? themeColors.primary : themeColors.primaryDark }]}>
             {isArabic ? 'لوحة التحليلات الذكية (Insights 📊)' : 'Smart Insights Dashboard 📊'}

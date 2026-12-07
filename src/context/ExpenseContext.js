@@ -69,6 +69,7 @@ export const INITIAL_ALERT_PREFS = {
   dailyExpenseReminderEnabled: true,
   toolbarColor: 'navy', // 'navy' | 'crimson' | 'teal' | 'charcoal' | 'brown' | 'purple'
   darkModeStyle: 'soft', // 'soft' | 'olive80s'
+  themeGradientMode: 'none', // 'none' | 'diagonal' | 'diagonalReverse' | 'vertical'
   creditLimits: { cc_ar: 3300, cc_ca: 15000 },
 };
 
@@ -2366,7 +2367,12 @@ export const ExpenseProvider = ({ children }) => {
         unlockAppWithDeviceCredential,
         lockAppNow,
         isOliveDark: isDarkMode && alertPrefs?.darkModeStyle === 'olive80s',
-        themeColors: getThemeColors(isDarkMode, colorPalette, alertPrefs?.darkModeStyle || 'soft'),
+        themeColors: getThemeColors(
+          isDarkMode,
+          colorPalette,
+          alertPrefs?.darkModeStyle || 'soft',
+          alertPrefs?.themeGradientMode || 'none'
+        ),
         transactions: sortedTransactions,
         monthTransactions: sortedTransactions,
         selectedMonth: '2026-11',

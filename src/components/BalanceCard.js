@@ -295,7 +295,15 @@ export const BalanceCard = ({ onOpenAddExpense, onOpenAddIncome, onOpenExcelShee
   }, [isDebtHigh, reduceMotionEnabled, foregroundCycle, debtBlinkAnim]);
 
   return (
-    <View style={[styles.card, SHADOWS.medium, { borderColor: isDarkMode ? themeColors.border : themeColors.primaryLight, borderWidth: isDarkMode ? 1 : 1.5 }, isDarkMode && { backgroundColor: themeColors.surface }]}>
+    <View
+      style={[
+        styles.card,
+        SHADOWS.medium,
+        { borderColor: isDarkMode ? themeColors.border : themeColors.primaryLight, borderWidth: isDarkMode ? 1 : 1.5 },
+        isDarkMode && { backgroundColor: themeColors.surface },
+        themeColors.isGradient && { experimental_backgroundImage: themeColors.cardGradientCss },
+      ]}
+    >
       {/* 1. TOP SPOTLIGHT: صافي الرصيد المتواجد + ديون الكروت + النسبة المئوية */}
       <View
         style={[
