@@ -65,6 +65,8 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
   const [modalType, setModalType] = useState('expense');
   const [modalTargetCard, setModalTargetCard] = useState('cc_ar');
   const [modalAutoVoice, setModalAutoVoice] = useState(false);
+  const [modalInitialVoiceText, setModalInitialVoiceText] = useState('');
+  const [modalFromWidget, setModalFromWidget] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [cycleModalVisible, setCycleModalVisible] = useState(false);
   const [rolloverModalVisible, setRolloverModalVisible] = useState(false);
@@ -72,6 +74,8 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
   const [excelSheetVisible, setExcelSheetVisible] = useState(false);
   const [dueReminderVisible, setDueReminderVisible] = useState(false);
   const [voiceQueryVisible, setVoiceQueryVisible] = useState(false);
+  const [voiceQueryAutoMic, setVoiceQueryAutoMic] = useState(false);
+  const [voiceQueryFromWidget, setVoiceQueryFromWidget] = useState(false);
   const [manageCategoriesVisible, setManageCategoriesVisible] = useState(false);
   const [smartModalVisible, setSmartModalVisible] = useState(false);
   const [smartModalTab, setSmartModalTab] = useState('recurring');
@@ -84,13 +88,13 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
   const headerTooltipTimerRef = useRef(null);
   const hasShownStartupAlert = useRef(false);
 
-  // Open Masrofy's direct voice expense dictation immediately when launched from U3m Alarm widget (masrofy://voice)
+  // Open Masrofy's Smart Voice Assistant immediately when launched from U3m Alarm widget (masrofy://assistant or masrofy://voice)
   useEffect(() => {
     if (externalVoiceTrigger > 0 && !isLoading) {
-      setEditingTransaction(null);
-      setModalType('expense');
-      setModalAutoVoice(true);
-      setModalVisible(true);
+      setModalVisible(false);
+      setVoiceQueryFromWidget(true);
+      setVoiceQueryAutoMic(true);
+      setVoiceQueryVisible(true);
     }
   }, [externalVoiceTrigger, isLoading]);
 
@@ -172,8 +176,22 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
     }
   }, [isLoading, balances.totalCcDebt, balances.totalCcDueThisMonth, alertPrefs?.startupAlertEnabled]);
 
-  const openAddExpense = () => {
+  const openAddExpense = (opts = {}) => {
+    const isObj = opts && typeof opts === 'object' && !opts.nativeEvent;
+    const autoVoice = isObj ? Boolean(opts.autoVoice) : false;
+    const initialText = isObj && typeof opts.initialText === 'string' ? opts.initialText : '';
+    const fromWidget = isObj ? Boolean(opts.launchedFromWidget) : false;
+
+    if (isObj && opts.fromVoiceAssistant) {
+      setVoiceQueryVisible(false);
+      setVoiceQueryAutoMic(false);
+      setVoiceQueryFromWidget(false);
+    }
+    setEditingTransaction(null);
     setModalType('expense');
+    setModalAutoVoice(autoVoice);
+    setModalInitialVoiceText(initialText);
+    setModalFromWidget(fromWidget);
     setModalVisible(true);
   };
 
@@ -539,7 +557,11 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
                   paddingHorizontal: 10,
                 },
               ]}
-              onPress={() => setVoiceQueryVisible(true)}
+              onPress={() => {
+                setVoiceQueryFromWidget(false);
+                setVoiceQueryAutoMic(false);
+                setVoiceQueryVisible(true);
+              }}
               activeOpacity={0.7}
             >
               <MaterialCommunityIcons name="microphone-message" size={15} color={toolbarBtnText} />
@@ -606,6 +628,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
               onOpenAddIncome={openAddIncome}
               onOpenExcelSheet={() => setExcelSheetVisible(true)}
               onOpenPayCc={openPayCc}
+              onOpenManageBanks={() => setBanksModalVisible(true)}
               viewTrigger={homeViewTrigger}
             />
 
@@ -672,19 +695,18 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
                       style={{ gap: 12 }}
                     >
                       <View
-                        style={[
-                          {
-                            flexDirection: isArabic ? 'row-reverse' : 'row',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                          },
-                        ]}
+                        style={{
+                          flexDirection: 'column',
+                          alignItems: isArabic ? 'flex-end' : 'flex-start',
+                          gap: 7,
+                        }}
                       >
                         <Text
                           style={{
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: '700',
                             color: isDarkMode ? themeColors.textSecondary : COLORS.textSecondary,
+                            textAlign: isArabic ? 'right' : 'left',
                           }}
                         >
                           {isArabic ? 'فترة الدورة الحالية (اضغط للتعديل):' : 'Current Cycle Period (Tap to edit):'}
@@ -693,24 +715,33 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
                           style={[
                             styles.dateBadge,
                             isArabic && { flexDirection: 'row-reverse' },
-                            { backgroundColor: isDarkMode ? themeColors.surfaceSecondary : themeColors.primaryLight },
+                            {
+                              backgroundColor: isDarkMode ? themeColors.surfaceSecondary : themeColors.primaryLight,
+                              paddingHorizontal: 11,
+                              paddingVertical: 6,
+                              alignSelf: isArabic ? 'flex-end' : 'flex-start',
+                            },
                             isDarkMode && { borderWidth: 1, borderColor: themeColors.border },
                           ]}
                         >
                           <MaterialCommunityIcons
                             name="calendar-range"
-                            size={14}
+                            size={15}
                             color={isDarkMode ? themeColors.primary : themeColors.primaryDark}
                           />
                           <Text
                             style={[
                               styles.dateBadgeText,
-                              { color: isDarkMode ? themeColors.textPrimary : themeColors.primaryDark },
+                              {
+                                fontSize: 11.5,
+                                fontWeight: '700',
+                                color: isDarkMode ? themeColors.textPrimary : themeColors.primaryDark,
+                              },
                             ]}
                           >
                             {isArabic
-                              ? `${balances.cycleStartDate} ⬅️ ${balances.cycleEndDate} ✎`
-                              : `${balances.cycleStartDate} ➡️ ${balances.cycleEndDate} ✎`}
+                              ? `من ${balances.cycleStartDate} ⬅️ إلى ${balances.cycleEndDate} ✎`
+                              : `From ${balances.cycleStartDate} ➡️ To ${balances.cycleEndDate} ✎`}
                           </Text>
                         </View>
                       </View>
@@ -868,9 +899,10 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
           editingTransaction={editingTransaction}
           autoStartVoice={modalAutoVoice}
           forceAutoSave={modalAutoVoice}
+          initialVoiceText={modalInitialVoiceText}
           onAutoSaved={(msg) => {
             showVoiceSnackbar(msg);
-            if (modalAutoVoice) {
+            if (modalFromWidget) {
               setTimeout(() => {
                 try {
                   if (NativeModules.VoiceInputModule?.finishAndRemoveTask) {
@@ -883,13 +915,15 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
             }
           }}
           onClose={() => {
-            const wasWidgetVoice = modalAutoVoice;
+            const wasWidgetVoice = modalFromWidget;
             setModalVisible(false);
             setModalAutoVoice(false);
+            setModalInitialVoiceText('');
+            setModalFromWidget(false);
             setEditingTransaction(null);
             setHomeViewTrigger((v) => v + 1);
             if (wasWidgetVoice) {
-              // If user closed without saving, still remove from Recent Apps cleanly
+              // If user closed without saving from widget, still remove from Recent Apps cleanly
               setTimeout(() => {
                 try {
                   if (NativeModules.VoiceInputModule?.finishAndRemoveTask) {
@@ -1127,10 +1161,50 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
             </ScrollView>
           </View>
         </Modal>
-        {/* Voice Query Assistant Modal (Today & Yesterday Expenses) */}
+        {/* Floating Smart Voice Assistant Mic Button (FAB) */}
+        <TouchableOpacity
+          style={[
+            styles.floatingVoiceFab,
+            SHADOWS.medium,
+            isArabic ? { left: 16 } : { right: 16 },
+            {
+              backgroundColor: themeColors.primary,
+              borderColor: '#FFFFFF',
+            },
+            themeColors.isGradient && { experimental_backgroundImage: themeColors.heroGradientCss },
+          ]}
+          onPress={() => {
+            setVoiceQueryFromWidget(false);
+            setVoiceQueryAutoMic(true);
+            setVoiceQueryVisible(true);
+          }}
+          activeOpacity={0.85}
+          accessibilityLabel={isArabic ? 'المساعد الصوتي الذكي لمصروفي' : 'Masrofy Smart Voice Assistant'}
+        >
+          <MaterialCommunityIcons name="microphone-message" size={27} color="#FFFFFF" />
+        </TouchableOpacity>
+
+        {/* Smart Conversational Voice Assistant Modal */}
         <VoiceQueryModal
           visible={voiceQueryVisible}
-          onClose={() => setVoiceQueryVisible(false)}
+          autoStartMic={voiceQueryAutoMic}
+          launchedFromWidget={voiceQueryFromWidget}
+          onClose={() => {
+            const wasWidget = voiceQueryFromWidget;
+            setVoiceQueryVisible(false);
+            setVoiceQueryAutoMic(false);
+            setVoiceQueryFromWidget(false);
+            if (wasWidget) {
+              setTimeout(() => {
+                try {
+                  if (NativeModules.VoiceInputModule?.finishAndRemoveTask) {
+                    NativeModules.VoiceInputModule.finishAndRemoveTask();
+                    return;
+                  }
+                } catch (_) {}
+              }, 350);
+            }
+          }}
           onOpenAddExpense={openAddExpense}
         />
         <SmartFeaturesModal
@@ -1148,6 +1222,18 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
 };
 
 const styles = StyleSheet.create({
+  floatingVoiceFab: {
+    position: 'absolute',
+    bottom: 18,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    zIndex: 80,
+    elevation: 9,
+  },
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,

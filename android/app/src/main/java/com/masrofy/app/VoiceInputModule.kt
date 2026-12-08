@@ -39,6 +39,7 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var isSessionActive = false
+    private var isSingleShotMode = false
     private var sessionId = 0L
     private var silenceRetryCount = 0
     private var serverDisconnectRetryCount = 0
@@ -223,7 +224,8 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
                     error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
 
                 if (isRecoverableSilenceError) {
-                    if (silenceRetryCount < MAX_SILENCE_RETRIES) {
+                    val allowedRetries = if (isSingleShotMode) 0 else MAX_SILENCE_RETRIES
+                    if (silenceRetryCount < allowedRetries) {
                         silenceRetryCount += 1
                         if (accumulatedText.isNotEmpty() && finalizeRunnable == null) {
                             scheduleFinalize(activeSessionId, POST_SPEECH_GRACE_MS)
@@ -277,19 +279,25 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
                     }
                     emitEvent("VoiceInputPartial", partialMap)
 
-                    // Give the user a grace period to continue speaking before finalizing
-                    scheduleFinalize(activeSessionId, POST_SPEECH_GRACE_MS)
-                    scheduleRestartRecognizer(activeSessionId, 180L)
+                    if (isSingleShotMode) {
+                        scheduleFinalize(activeSessionId, 80L)
+                    } else {
+                        // Give the user a grace period to continue speaking before finalizing
+                        scheduleFinalize(activeSessionId, POST_SPEECH_GRACE_MS)
+                        scheduleRestartRecognizer(activeSessionId, 180L)
+                    }
                 } else if (accumulatedText.isNotEmpty()) {
                     if (finalizeRunnable == null) {
-                        scheduleFinalize(activeSessionId, POST_SPEECH_GRACE_MS)
+                        scheduleFinalize(activeSessionId, if (isSingleShotMode) 80L else POST_SPEECH_GRACE_MS)
                     }
-                    if (silenceRetryCount < MAX_SILENCE_RETRIES) {
+                    val allowedRetries = if (isSingleShotMode) 0 else MAX_SILENCE_RETRIES
+                    if (silenceRetryCount < allowedRetries) {
                         silenceRetryCount += 1
                         scheduleRestartRecognizer(activeSessionId, 220L)
                     }
                 } else {
-                    if (silenceRetryCount < MAX_SILENCE_RETRIES) {
+                    val allowedRetries = if (isSingleShotMode) 0 else MAX_SILENCE_RETRIES
+                    if (silenceRetryCount < allowedRetries) {
                         silenceRetryCount += 1
                         scheduleRestartRecognizer(activeSessionId, 260L)
                     } else {
@@ -357,6 +365,15 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
 
     @ReactMethod
     fun startListening(languageCode: String, promise: Promise) {
+        startListeningInternal(languageCode, singleShot = false, promise = promise)
+    }
+
+    @ReactMethod
+    fun startSingleShotListening(languageCode: String, promise: Promise) {
+        startListeningInternal(languageCode, singleShot = true, promise = promise)
+    }
+
+    private fun startListeningInternal(languageCode: String, singleShot: Boolean, promise: Promise) {
         UiThreadUtil.runOnUiThread {
             try {
                 if (!SpeechRecognizer.isRecognitionAvailable(reactContext)) {
@@ -370,6 +387,7 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
                 sessionId += 1
                 val activeSessionId = sessionId
                 isSessionActive = true
+                isSingleShotMode = singleShot
                 silenceRetryCount = 0
                 serverDisconnectRetryCount = 0
                 accumulatedText.clear()

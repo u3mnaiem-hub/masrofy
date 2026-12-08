@@ -51,6 +51,7 @@ export const AddTransactionModal = ({
   onCustomSubmit = null,
   autoStartVoice = false,
   forceAutoSave = false,
+  initialVoiceText = '',
 }) => {
   const {
     addTransaction,
@@ -225,18 +226,24 @@ export const AddTransactionModal = ({
     }
   }, [visible]);
 
-  // Immediately start voice dictation when opened directly from the U3m Alarm widget (no button taps needed)
+  // Immediately start voice dictation or execute pre-spoken expense when opened from Voice Assistant / U3m Alarm widget
   useEffect(() => {
-    if (visible && autoStartVoice && !editingTransaction && !hasAutoStartedVoiceRef.current) {
+    const cleanInitialText = String(initialVoiceText || '').trim();
+    if (visible && (autoStartVoice || cleanInitialText) && !editingTransaction && !hasAutoStartedVoiceRef.current) {
       hasAutoStartedVoiceRef.current = true;
       smartDraftRef.current = createSmartVoiceDraft();
       smartSaveGuardRef.current.reset();
       if (autoListenTimerRef.current) clearTimeout(autoListenTimerRef.current);
       autoListenTimerRef.current = setTimeout(() => {
-        beginListening('oneLine');
-      }, 120);
+        if (cleanInitialText) {
+          setOneLineSentence(cleanInitialText);
+          handleExecuteOneLineVoice(cleanInitialText);
+        } else {
+          beginListening('oneLine');
+        }
+      }, 150);
     }
-  }, [visible, autoStartVoice, editingTransaction]);
+  }, [visible, autoStartVoice, initialVoiceText, editingTransaction]);
 
   useEffect(() => {
     const unsub = subscribeVoiceEvents({

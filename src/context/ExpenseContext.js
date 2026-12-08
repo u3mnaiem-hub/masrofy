@@ -482,7 +482,14 @@ export const ExpenseProvider = ({ children }) => {
     let yesterdayCount = 0;
 
     sortedTransactions.forEach((t) => {
-      if (t.type === 'expense' && t.categoryId !== 'switch' && t.categoryId !== 'cc_pyd') {
+      const isDailySpendOrCcPay =
+        t &&
+        t.type !== 'income' &&
+        t.categoryId !== 'incomings' &&
+        t.type !== 'switch' &&
+        t.categoryId !== 'switch' &&
+        (t.type === 'expense' || t.type === 'cc_pyd' || t.categoryId === 'cc_pyd');
+      if (isDailySpendOrCcPay) {
         const amt = parseFloat(t.amount) || 0;
         if (t.date === todayStr) {
           todayTotal += amt;

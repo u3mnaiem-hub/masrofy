@@ -81,7 +81,7 @@ export const InsightsScreen = () => {
 
   const topCategory = categoryBreakdown.length > 0 ? categoryBreakdown[0] : null;
 
-  // Daily total expenses breakdown for every active day in the current fiscal month
+  // Daily total expenses breakdown for every active day in the current fiscal month (includes credit card settlements cc_pyd)
   const dailySpendingList = useMemo(() => {
     const dayNamesAr = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
     const dayNamesEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -91,14 +91,14 @@ export const InsightsScreen = () => {
       if (
         tx.type === 'switch' ||
         tx.categoryId === 'switch' ||
-        tx.type === 'cc_pyd' ||
-        tx.categoryId === 'cc_pyd' ||
-        tx.type === 'income'
+        tx.type === 'income' ||
+        tx.categoryId === 'incomings'
       ) {
         return;
       }
       const dateKey = tx.date || new Date().toISOString().split('T')[0];
       const amt = parseFloat(tx.amount) || 0;
+      const isCcPayment = tx.type === 'cc_pyd' || tx.categoryId === 'cc_pyd';
       if (!map[dateKey]) {
         let dayName = '';
         try {
@@ -109,9 +109,12 @@ export const InsightsScreen = () => {
             dayName = isArabic ? dayNamesAr[idx] : dayNamesEn[idx];
           }
         } catch {}
-        map[dateKey] = { date: dateKey, dayName, total: 0, count: 0 };
+        map[dateKey] = { date: dateKey, dayName, total: 0, ccPaidTotal: 0, count: 0 };
       }
       map[dateKey].total += amt;
+      if (isCcPayment) {
+        map[dateKey].ccPaidTotal += amt;
+      }
       map[dateKey].count += 1;
     });
 
@@ -469,8 +472,8 @@ export const InsightsScreen = () => {
             </Text>
             <Text style={[styles.cardSub, isDarkMode && { color: themeColors.textSecondary }]}>
               {isArabic
-                ? `عدد الأيام التي بها مصروفات: ${dailySpendingList.list.length} يوم • الأحدث أولاً`
-                : `Active spending days: ${dailySpendingList.list.length} days • Newest first`}
+                ? `عدد الأيام النشطة: ${dailySpendingList.list.length} يوم • شامل تسديدات الكروت الائتمانية`
+                : `Active days: ${dailySpendingList.list.length} days • Includes credit card settlements`}
             </Text>
           </View>
 
@@ -508,6 +511,9 @@ export const InsightsScreen = () => {
                         )}
                         <Text style={{ fontSize: 9.5, fontWeight: '700', color: isDarkMode ? themeColors.textMuted : COLORS.textMuted }}>
                           • {dItem.count} {isArabic ? 'حركة' : 'tx'}
+                          {dItem.ccPaidTotal > 0
+                            ? (isArabic ? ` (منها سداد كروت ${formatAmount(dItem.ccPaidTotal)})` : ` (CC paid ${formatAmount(dItem.ccPaidTotal)})`)
+                            : ''}
                         </Text>
                       </View>
                       <Text

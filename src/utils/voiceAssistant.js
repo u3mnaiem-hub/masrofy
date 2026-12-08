@@ -92,6 +92,34 @@ export const startNativeVoiceListening = async (languageCode = VOICE_RECOGNITION
   return await VoiceInputNative.startListening(languageCode);
 };
 
+/**
+ * Clean 1-shot speech listening (no silence loop restarts/beeps) — ideal for fast voice queries & commands.
+ */
+export const startSingleShotVoiceListening = async (languageCode = VOICE_RECOGNITION_CONFIG.LOCALE_PRIMARY) => {
+  if (Platform.OS !== 'android' || !VoiceInputNative) {
+    throw new Error('Native voice input is only supported on Android builds');
+  }
+
+  const granted = await PermissionsAndroid.request(
+    PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+    {
+      title: 'صلاحية الميكروفون',
+      message: 'يحتاج تطبيق مصروفي إلى الميكروفون للاستماع إلى أسئلتك وأوامرك الصوتية.',
+      buttonPositive: 'سماح',
+      buttonNegative: 'إلغاء',
+    }
+  );
+
+  if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+    throw new Error('تم رفض صلاحية الميكروفون');
+  }
+
+  if (typeof VoiceInputNative.startSingleShotListening === 'function') {
+    return await VoiceInputNative.startSingleShotListening(languageCode);
+  }
+  return await VoiceInputNative.startListening(languageCode);
+};
+
 export const stopNativeVoiceListening = async () => {
   if (!VoiceInputNative) return false;
   try {

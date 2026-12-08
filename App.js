@@ -19,12 +19,18 @@ import { InsightsScreen } from './src/screens/InsightsScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { AddTransactionModal } from './src/components/AddTransactionModal';
+import { VoiceQueryModal } from './src/components/VoiceQueryModal';
 import { COLORS, NEON_GLOW } from './src/constants/theme';
+
+const isWidgetVoiceDeepLink = (url) =>
+  typeof url === 'string' && /^masrofy:\/\/(assistant|voice)/i.test(url.trim());
 
 function MainApp() {
   const [activeTab, setActiveTab] = useState('home');
   const [externalVoiceTrigger, setExternalVoiceTrigger] = useState(0);
   const [widgetQuickVoiceMode, setWidgetQuickVoiceMode] = useState(false);
+  const [widgetSubMode, setWidgetSubMode] = useState('assistant');
+  const [widgetInitialVoiceText, setWidgetInitialVoiceText] = useState('');
   const widgetVoiceAutoSavedRef = React.useRef(false);
   const [enteredPin, setEnteredPin] = useState('');
   const [showLockPassword, setShowLockPassword] = useState(false);
@@ -46,12 +52,13 @@ function MainApp() {
 
   const isLockRequired = Boolean(appPin || (biometricEnabled && biometricHardwareAvailable));
 
-  // Support launching Masrofy's verified voice expense flow from external widgets (masrofy://voice)
-  // Bypasses fingerprint lock ONLY for the voice entry modal (balances & history remain locked).
+  // Support launching Masrofy's Smart Voice Assistant & Voice Expense flow from external widgets (masrofy://assistant or masrofy://voice)
   React.useEffect(() => {
     const handleDeepLink = (url) => {
-      if (typeof url === 'string' && url.toLowerCase().startsWith('masrofy://voice')) {
+      if (isWidgetVoiceDeepLink(url)) {
         setActiveTab('home');
+        setWidgetSubMode('assistant');
+        setWidgetInitialVoiceText('');
         setWidgetQuickVoiceMode(true);
         setExternalVoiceTrigger((c) => c + 1);
       }
@@ -78,6 +85,8 @@ function MainApp() {
 
   const closeWidgetAndRemoveFromRecents = () => {
     setWidgetQuickVoiceMode(false);
+    setWidgetSubMode('assistant');
+    setWidgetInitialVoiceText('');
     try {
       if (NativeModules.VoiceInputModule && typeof NativeModules.VoiceInputModule.finishAndRemoveTask === 'function') {
         NativeModules.VoiceInputModule.finishAndRemoveTask();
@@ -91,27 +100,44 @@ function MainApp() {
     return (
       <View style={[styles.container, { backgroundColor: '#0F172A' }]}>
         <StatusBar style="light" backgroundColor="#0F172A" />
-        <AddTransactionModal
-          visible={true}
-          initialType="expense"
-          autoStartVoice={true}
-          forceAutoSave={true}
-          onAutoSaved={() => {
-            widgetVoiceAutoSavedRef.current = true;
-          }}
-          onClose={() => {
-            const wasSaved = widgetVoiceAutoSavedRef.current;
-            widgetVoiceAutoSavedRef.current = false;
-            setExternalVoiceTrigger(0);
-            if (wasSaved) {
-              setTimeout(() => {
-                closeWidgetAndRemoveFromRecents();
-              }, 1600);
-            } else {
+        {widgetSubMode === 'assistant' ? (
+          <VoiceQueryModal
+            visible={true}
+            autoStartMic={true}
+            launchedFromWidget={true}
+            onOpenAddExpense={({ initialText = '' } = {}) => {
+              setWidgetInitialVoiceText(initialText || '');
+              setWidgetSubMode('add_expense');
+            }}
+            onClose={() => {
+              setExternalVoiceTrigger(0);
               closeWidgetAndRemoveFromRecents();
-            }
-          }}
-        />
+            }}
+          />
+        ) : (
+          <AddTransactionModal
+            visible={true}
+            initialType="expense"
+            autoStartVoice={true}
+            forceAutoSave={true}
+            initialVoiceText={widgetInitialVoiceText}
+            onAutoSaved={() => {
+              widgetVoiceAutoSavedRef.current = true;
+            }}
+            onClose={() => {
+              const wasSaved = widgetVoiceAutoSavedRef.current;
+              widgetVoiceAutoSavedRef.current = false;
+              setExternalVoiceTrigger(0);
+              if (wasSaved) {
+                setTimeout(() => {
+                  closeWidgetAndRemoveFromRecents();
+                }, 1600);
+              } else {
+                closeWidgetAndRemoveFromRecents();
+              }
+            }}
+          />
+        )}
       </View>
     );
   }
@@ -447,7 +473,7 @@ export default function App() {
   React.useEffect(() => {
     Linking.getInitialURL()
       .then((url) => {
-        if (typeof url === 'string' && url.toLowerCase().startsWith('masrofy://voice')) {
+        if (isWidgetVoiceDeepLink(url)) {
           setSkipSplashForWidget(true);
           setShowSplash(false);
         }
@@ -455,7 +481,7 @@ export default function App() {
       .catch(() => {});
 
     const sub = Linking.addEventListener('url', (event) => {
-      if (typeof event?.url === 'string' && event.url.toLowerCase().startsWith('masrofy://voice')) {
+      if (isWidgetVoiceDeepLink(event?.url)) {
         setSkipSplashForWidget(true);
         setShowSplash(false);
       }
