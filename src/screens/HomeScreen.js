@@ -163,18 +163,20 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
     };
   }, []);
 
-  // Show startup Credit Card due-date reminder modal once data is loaded (only if startupAlertEnabled is true)
+  // Show startup Credit Card due-date reminder modal once data is loaded (only if startupAlertEnabled is true and NOT in voice assistant mode)
   useEffect(() => {
     if (
       !isLoading &&
       !hasShownStartupAlert.current &&
+      !externalVoiceTrigger &&
+      !voiceQueryVisible &&
       balances.totalCcDebt > 0 &&
       alertPrefs?.startupAlertEnabled !== false
     ) {
       hasShownStartupAlert.current = true;
       setDueReminderVisible(true);
     }
-  }, [isLoading, balances.totalCcDebt, balances.totalCcDueThisMonth, alertPrefs?.startupAlertEnabled]);
+  }, [isLoading, externalVoiceTrigger, voiceQueryVisible, balances.totalCcDebt, balances.totalCcDueThisMonth, alertPrefs?.startupAlertEnabled]);
 
   const openAddExpense = (opts = {}) => {
     const isObj = opts && typeof opts === 'object' && !opts.nativeEvent;
@@ -1189,6 +1191,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
           visible={voiceQueryVisible}
           autoStartMic={voiceQueryAutoMic}
           launchedFromWidget={voiceQueryFromWidget}
+          triggerKey={externalVoiceTrigger}
           onClose={() => {
             const wasWidget = voiceQueryFromWidget;
             setVoiceQueryVisible(false);

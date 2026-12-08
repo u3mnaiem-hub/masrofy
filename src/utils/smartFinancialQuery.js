@@ -94,8 +94,23 @@ export const parseDateRangeFromQuestion = (
   const todayStr = toISODate(now);
   const yesterdayStr = addDaysISO(now, -1);
 
+  // 0. Day before yesterday ("أول امبارح", "أول أمس")
+  if (/(اول امبارح|اول امس|قبل امبارح|day before yesterday)/i.test(norm)) {
+    const dbyStr = addDaysISO(now, -2);
+    return {
+      key: 'day_before_yesterday',
+      explicit: true,
+      startDate: dbyStr,
+      endDate: dbyStr,
+      daysCount: 1,
+      labelAr: `أول أمس (${dbyStr})`,
+      labelEn: `day before yesterday (${dbyStr})`,
+      source: 'all',
+    };
+  }
+
   // 1. Yesterday
-  if (/(امبارح|امس|البارحه|البارحة|yesterday)/i.test(norm)) {
+  if (/(امبارح|امس|البارحه|البارحة|مبارح|امبارحه|yesterday)/i.test(norm)) {
     return {
       key: 'yesterday',
       explicit: true,
@@ -109,7 +124,7 @@ export const parseDateRangeFromQuestion = (
   }
 
   // 2. Today
-  if (/(النهارده|النهاردة|اليوم|today)/i.test(norm) && !/(متوسط.*يومي|اليوميه|اليومية)/i.test(norm)) {
+  if (/(النهارده|النهاردة|اليوم|انهارده|انهاردة|في اليوم ده|today)/i.test(norm) && !/(متوسط.*يومي|اليوميه|اليومية)/i.test(norm)) {
     return {
       key: 'today',
       explicit: true,
@@ -604,6 +619,24 @@ export const detectFinancialIntent = (rawText = '') => {
     return 'project_end_of_month';
   }
 
+  // 9b. Credit card payments made ("سددت كام للكروت الشهر ده؟", "إجمالي تسديدات الكروت كام؟")
+  if (
+    /(سددت.*(كام|قد ايه).*(كروت|كارت|بطاق|فيزا|كريدت|ائتمان)|سددت.*(كروت|كارت|بطاق|فيزا|كريدت).*(كام|قد ايه)|دفعت كام سداد|اجمالي سداد الكروت|اجمالي تسديدات الكروت|المدفوع للكروت|تسديدات الكروت|سدادات الكروت|how much.*paid.*card)/i.test(
+      norm
+    )
+  ) {
+    return 'cc_payments_made';
+  }
+
+  // 9c. Credit card debts & monthly dues (placed before forecast_next_month so "عليا قد ايه كروت الشهر الجاي؟" routes here!)
+  if (
+    /(عليا قد ايه.*(كروت|كارت|بطاق|فيزا|كريدت|ائتمان)|علي قد ايه.*(كروت|كارت|بطاق|فيزا|كريدت)|عليا كام.*(كروت|كارت|بطاق|فيزا|كريدت|ائتمان)|علي كام.*(كروت|كارت|بطاق|فيزا|كريدت)|مديونيه.*(كروت|كارت|بطاق|فيزا|البنك|العربي|اجريكول)|مديونيات الكروت|ديون الكروت|دين الكروت|مستحق.*(كروت|كارت|بطاق|فيزا)|مستحقات.*(كروت|كارت|بطاق|فيزا)|المطلوب.*(كروت|كارت|سداد)|سداد الكروت كام|كروت الشهر ده|كروت الشهر الجاي|عليا كروت كام|اللي عليا في الكروت|اللي عليا للكروت|هدفع كام.*(كروت|كارت|فيزا|كريدت)|مطلوب مني كام.*(كروت|كارت|فيزا)|باقي كام يوم علي.*(سداد|الكروت|الدفع)|معاد سداد الكروت|موعد سداد الكروت|(كارت|فيزا|بطاقه).*عليه(?:ا)? كام|(كارت|فيزا|بطاقه).*عليه(?:ا)? قد ايه|عليا كام في (كارت|فيزا|البنك|العربي|اجريكول)|how much.*owe.*card|card dues|credit card debt)/i.test(
+      norm
+    )
+  ) {
+    return 'credit_card_dues';
+  }
+
   // 10. Phase 5 — Next Month Forecast ("توقع مصاريف الشهر الجاي")
   if (/(توقع مصاريف|الشهر الجاي|الشهر القادم|forecast|predict.*next month)/i.test(norm)) {
     return 'forecast_next_month';
@@ -674,9 +707,9 @@ export const detectFinancialIntent = (rawText = '') => {
     return 'breakdown_by_account';
   }
 
-  // 8. Highest spending category ("أكتر بند صرفت فيه فلوس الشهر ده")
+  // 8. Highest spending category ("أكتر بند صرفت فيه فلوس الشهر ده" / "أكثر البنود استهلاكاً" / "فلوسي راحت فين")
   if (
-    /(اكتر بند|اكثر بند|اعلي بند|اكتر حاجه صرفت|اكثر حاجه صرفت|اكتر شي صرفت|البند الاعلي|صرفت فلوسي فين|اكتر حاجه سحبت|top category|highest category|most spent category)/i.test(
+    /(اكتر بند|اكثر بند|اعلي بند|اكبر بند|اكتر البنود|اكثر البنود|اعلي البنود|اكبر البنود|اكتر حاجه صرفت|اكثر حاجه صرفت|اكتر شي صرفت|البند الاعلي|البند الاكبر|صرفت فلوسي فين|فلوسي راحت فين|فلوسي بتروح فين|اكتر حاجه سحبت|اكتر حاجه كلت|اكتر حاجه واخده|ايه اللي سحب فلوسي|ايه اللي واكل الميزانيه|بصرف كتير علي ايه|بصرف اكتر حاجه في ايه|اعلي مصروف في ايه|اكتر قسم صرفت|اكتر فئه صرفت|top category|highest category|most spent category)/i.test(
       norm
     )
   ) {
@@ -684,7 +717,7 @@ export const detectFinancialIntent = (rawText = '') => {
   }
 
   // 9. Lowest spending category ("أقل بند صرفت فيه")
-  if (/(اقل بند|أقل بند|lowest category|least category)/i.test(norm)) {
+  if (/(اقل بند|أقل بند|اقل البنود|اصغر بند|اقل حاجه صرفت|اقل فئه صرفت|lowest category|least category)/i.test(norm)) {
     return 'lowest_category';
   }
 
@@ -693,13 +726,13 @@ export const detectFinancialIntent = (rawText = '') => {
     return 'budget_percent';
   }
 
-  // 10b. Credit card debts & monthly dues ("عليا قد ايه كروت الشهر ده؟", "ديون الكروت كام؟", "مستحقات الكروت")
+  // 10b. Total income ("دخلي الشهر ده كام؟" / "دخلي كام؟" / "إجمالي الإيرادات")
   if (
-    /(عليا قد ايه.*(كروت|كارت|بطاق|فيزا|كريدت|ائتمان)|علي قد ايه.*(كروت|كارت|بطاق|فيزا|كريدت)|عليا كام.*(كروت|كارت|بطاق|فيزا|كريدت|ائتمان)|علي كام.*(كروت|كارت|بطاق|فيزا|كريدت)|مديونيه.*(كروت|كارت|بطاق|فيزا)|ديون الكروت|دين الكروت|مستحق.*(كروت|كارت|بطاق|فيزا)|مستحقات.*(كروت|كارت|بطاق|فيزا)|المطلوب.*(كروت|كارت|سداد)|سداد الكروت|كروت الشهر ده|عليا كروت كام|how much.*owe.*card|card dues|credit card debt)/i.test(
+    /(دخلي.*(كام|قد ايه|بكام)|دخلى.*(كام|قد ايه|بكام)|اجمالي الدخل|اجمالي الايرادات|ايراداتي|ايرادات الشهر|قبضت.*(كام|قد ايه)|دخل لي.*(كام|قد ايه)|دخللي.*(كام|قد ايه)|الفلوس اللي دخلت|مجموع الدخل|total income|my income)/i.test(
       norm
     )
   ) {
-    return 'credit_card_dues';
+    return 'total_income';
   }
 
   // 10c. Days money lasts ("الفلوس تكفيني كام يوم؟", "الرصيد يكفي قد ايه؟")
@@ -709,7 +742,7 @@ export const detectFinancialIntent = (rawText = '') => {
 
   // 11. Remaining balance / Liquidity / Total balances
   if (
-    /(فاضل معايا|متبقي معايا|الرصيد المتبقي|الميزانيه المتبقيه|اجمالي ارصدتي|ارصدتي|معايا كام|رصيدي كام|رصيد الحساب|رصيد البنك|رصيد الكاش|رصيد ميزه|سيوله|السيوله|باقي كام|باقي معايا|remaining|balance|how much left)/i.test(
+    /(فاضل معايا|متبقي معايا|الرصيد المتبقي|الميزانيه المتبقيه|اجمالي ارصدتي|ارصدتي|معايا كام|معايا قد ايه|معايا فلوس كام|معايا فلوس قد ايه|رصيدي كام|رصيد الحساب|رصيد البنك|رصيد الكاش|رصيد ميزه|رصيد الاهلي|سيوله|السيوله|باقي كام|باقي معايا|فاضل كام|متبقي كام|الباقي معايا|الفلوس الباقيه|الفلوس اللي معايا|صافي الفلوس|الصافي كام|الصافي بعد الكروت|في المحفظه كام|الكاش فيه كام|البنك فيه كام|الحساب فيه كام|كارت ميزه فيه كام|كارت الاهلي فيه كام|حالتي الماليه|موقفي المالي|remaining|balance|how much left)/i.test(
       norm
     )
   ) {
@@ -733,7 +766,7 @@ export const detectFinancialIntent = (rawText = '') => {
 
   // 15. General expense total (requires an explicit expense/financial term so general questions like "الساعة كام؟" stay 'unknown')
   if (
-    /(صرفت|مصاريف|مصروف|المصروفات|انفقت|دفعت|مشتريات|اشتريت|ضاع مني|ضيعت|سحبت|اتخصم|فلوسي|اجمالي المصاريف|مجموع المصاريف|اجمالي الصرف|spent|expenses|spending)/i.test(
+    /(صرفت|اتصرف|مصاريف|مصروف|المصروفات|انفقت|دفعت|مشتريات|اشتريت|ضاع مني|ضيعت|سحبت|اتخصم|طلع مني|خرج مني|راح مني|كلفني|كلفتني|خسرت|فلوسي راحت|اجمالي المصاريف|مجموع المصاريف|اجمالي الصرف|اجمالي اليوم|اجمالي امبارح|اجمالي امس|اجمالي الشهر|مجموع اليوم|مجموع امبارح|مجموع الشهر|حساب النهارده|حساب اليوم|حساب امبارح|صرف النهارده|صرف اليوم|صرف امبارح|spent|expenses|spending)/i.test(
       norm
     )
   ) {
@@ -742,6 +775,11 @@ export const detectFinancialIntent = (rawText = '') => {
 
   return 'unknown';
 };
+
+const matchOpenAddExpenseCommand = (normText = '') =>
+  String(normText || '').match(
+    /^(?:تمام\s+|يا\s*مصروفي\s+|لو\s*سمحت\s+)?(?:عايز\s+|عاوز\s+|اريد\s+|ممكن\s+)?(?:افتح\s+(?:شاشه\s+)?)?(?:سجل\s+المصاريف\s+دي|سجل\s+المصاريف\s+دول|سجل\s+المصروف\s+ده|سجل\s+المصاريف|سجل\s+المصروف|سجل\s+مصاريف|سجل\s+مصروف(?:\s+جديد)?|سجل\s+معايا|سجل\s+عندك|سجل\s+لي|سجلي|سجل\s+معامله|اسجل\s+مصروف(?:\s+جديد)?|اسجل\s+مصاريف|عايز\s+اسجل|عاوز\s+اسجل|اكتب\s+عندك|قيد\s+عندك|تسجيل\s+مصروف(?:\s+جديد)?|تسجيل\s+مصاريف|ضيف\s+مصروف(?:\s+جديد)?|ضيف\s+عندك|ضيف\s+معامله|اضف\s+مصروف(?:\s+جديد)?|اضيف\s+مصروف(?:\s+جديد)?|اضافه\s+مصروف|ادخل\s+مصروف(?:\s+جديد)?|ادخال\s+مصروف|حط\s+مصروف|مصروف\s+جديد|log\s+(?:an?\s+|this\s+)?expenses?|add\s+(?:an?\s+|new\s+)?expenses?|record\s+(?:an?\s+|this\s+)?expenses?)(?:[\s:،,.\-]+(.*))?$/i
+  );
 
 // Keep Phase 1 export alias for backwards compatibility
 export const detectPhase1Intent = detectFinancialIntent;
@@ -768,8 +806,8 @@ export const answerFinancialQuestion = (questionText = '', contextData = {}) => 
   const cleanQuery = String(questionText || '').trim();
 
   if (!cleanQuery) {
-    const msgAr = 'اسألني عن مصروفاتك أو بنودك أو بطاقاتك، مثلاً: «صرفت كام على الأكل؟» أو «آخر عملية بالكريدت إمتى؟».';
-    const msgEn = 'Ask me about your expenses, categories, or cards, e.g. "How much did I spend on food?" or "Last credit card transaction?".';
+    const msgAr = 'مش فاهم ؟ عيد السؤال';
+    const msgEn = 'Did not understand? Repeat the question';
     return {
       ok: false,
       intent: 'empty',
@@ -798,10 +836,8 @@ export const answerFinancialQuestion = (questionText = '', contextData = {}) => 
     };
   }
 
-  // Direct Voice Handoff: Open Add Expense Voice Dictation ("سجل المصاريف دي", "سجل مصروف", "ضيف مصروف", etc.)
-  const openExpenseMatch = normClose.match(
-    /^(?:تمام\s+|يا\s*مصروفي\s+|لو\s*سمحت\s+)?(?:عايز\s+|عاوز\s+|اريد\s+|ممكن\s+)?(?:افتح\s+(?:شاشه\s+)?)?(?:سجل\s+المصاريف\s+دي|سجل\s+المصاريف\s+دول|سجل\s+المصروف\s+ده|سجل\s+المصاريف|سجل\s+المصروف|سجل\s+مصاريف|سجل\s+مصروف(?:\s+جديد)?|سجل\s+معايا|اسجل\s+مصروف(?:\s+جديد)?|اسجل\s+مصاريف|تسجيل\s+مصروف(?:\s+جديد)?|تسجيل\s+مصاريف|ضيف\s+مصروف(?:\s+جديد)?|اضف\s+مصروف(?:\s+جديد)?|اضيف\s+مصروف(?:\s+جديد)?|اضافه\s+مصروف|ادخل\s+مصروف(?:\s+جديد)?|ادخال\s+مصروف|حط\s+مصروف|log\s+(?:an?\s+|this\s+)?expenses?|add\s+(?:an?\s+|new\s+)?expenses?|record\s+(?:an?\s+|this\s+)?expenses?)(?:[\s:،,.\-]+(.*))?$/i
-  );
+  // Direct Voice Handoff: Open Add Expense Voice Dictation ("سجل المصاريف دي", "سجل عندك", "سجل مصروف", etc.)
+  const openExpenseMatch = matchOpenAddExpenseCommand(normClose);
   if (openExpenseMatch) {
     const trailingExpense = String(openExpenseMatch[1] || '').trim();
     const answerAr = trailingExpense
@@ -826,11 +862,13 @@ export const answerFinancialQuestion = (questionText = '', contextData = {}) => 
   const categoryFilter = extractCategoryOrKeywordFilter(cleanQuery, allExpenseCategories);
   const paymentFilter = extractPaymentMethodFilter(cleanQuery, allPaymentMethods);
 
-  // Promote to 'total_expenses' when user names a known expense category or account + a quantity word (e.g. "الأكل الشهر ده كام؟")
+  // Promote to 'total_expenses' when user names a known expense category/account OR explicit date range + a quantity word
+  // (e.g. "الأكل الشهر ده كام؟", "النهاردة كام؟", "امبارح كام؟", "الأسبوع ده قد إيه؟")
   if (
     intent === 'unknown' &&
-    (categoryFilter || paymentFilter) &&
-    /(كام|بكام|اجمالي|مجموع|اعرضلي|وريني|اخد|واخد|ساحب|رايح|how much|total)/i.test(normClose)
+    ((categoryFilter || paymentFilter) ||
+      (dateRange?.explicit && !/(الساعه|الوقت|تاريخ|التاريخ|clock|time|date)/i.test(normClose))) &&
+    /(كام|بكام|قد ايه|اجمالي|مجموع|حساب|وصلت كام|اعرضلي|وريني|اخد|واخد|ساحب|رايح|how much|total)/i.test(normClose)
   ) {
     intent = 'total_expenses';
   }
@@ -1772,6 +1810,123 @@ export const answerFinancialQuestion = (questionText = '', contextData = {}) => 
     };
   }
 
+  // Intent: Credit Card Settlements Paid ("سددت كام للكروت الشهر ده؟")
+  if (intent === 'cc_payments_made') {
+    const totalCcPaid = parseFloat(balances?.totalCcPaid ?? balances?.ccPaidTotal) || 0;
+    const ccArPaid = parseFloat(balances?.ccArPaid) || 0;
+    const ccCaPaid = parseFloat(balances?.ccCaPaid) || 0;
+    const customCards = Array.isArray(balances?.customCreditCardsSummary) ? balances.customCreditCardsSummary : [];
+
+    if (paymentFilter && paymentFilter.type === 'single_account' && paymentFilter.account) {
+      const accId = paymentFilter.account.id;
+      let paidAmt = null;
+      if (accId === 'cc_ar') paidAmt = ccArPaid;
+      else if (accId === 'cc_ca') paidAmt = ccCaPaid;
+      else {
+        const cm = customCards.find((c) => c.id === accId);
+        if (cm) paidAmt = parseFloat(cm.paid) || 0;
+      }
+      if (paidAmt !== null) {
+        const answerAr =
+          paidAmt > 0
+            ? `سددت لبطاقة «${paymentFilter.labelAr}» هذا الشهر ${formatMoneyLocal(paidAmt)} ${sym}.`
+            : `لم تسجل أي تسديدات لبطاقة «${paymentFilter.labelAr}» هذا الشهر (0 ${sym}).`;
+        const answerEn =
+          paidAmt > 0
+            ? `You paid ${formatMoneyLocal(paidAmt)} ${sym} toward "${paymentFilter.labelEn}" this month.`
+            : `No payments recorded for "${paymentFilter.labelEn}" this month (0 ${sym}).`;
+        return {
+          ok: true,
+          intent,
+          summaryData: { accountId: accId, paidAmt },
+          answerAr,
+          answerEn,
+          spokenText: isArabic ? answerAr : answerEn,
+        };
+      }
+    }
+
+    if (totalCcPaid <= 0) {
+      const answerAr = `لم تسجل أي تسديدات لبطاقات الائتمان في الشهر المالي الحالي (0 ${sym}).`;
+      const answerEn = `No credit card payments recorded in the current fiscal month (0 ${sym}).`;
+      return {
+        ok: true,
+        intent,
+        summaryData: { totalCcPaid: 0 },
+        answerAr,
+        answerEn,
+        spokenText: isArabic ? answerAr : answerEn,
+      };
+    }
+
+    const partsAr = [];
+    if (ccArPaid > 0) partsAr.push(`العربي ${formatMoneyLocal(ccArPaid)} ${sym}`);
+    if (ccCaPaid > 0) partsAr.push(`أجريكول ${formatMoneyLocal(ccCaPaid)} ${sym}`);
+    customCards.forEach((c) => {
+      if ((parseFloat(c.paid) || 0) > 0) {
+        partsAr.push(`${c.bankName || c.nameAr || 'كارت'} ${formatMoneyLocal(c.paid)} ${sym}`);
+      }
+    });
+
+    const answerAr =
+      `إجمالي تسديدات بطاقات الائتمان هذا الشهر هو ${formatMoneyLocal(totalCcPaid)} ${sym}` +
+      (partsAr.length > 0 ? ` (${partsAr.join('، و')}).` : '.');
+    const answerEn = `Total credit card payments made this month are ${formatMoneyLocal(totalCcPaid)} ${sym}.`;
+    return {
+      ok: true,
+      intent,
+      summaryData: { totalCcPaid, ccArPaid, ccCaPaid },
+      answerAr,
+      answerEn,
+      spokenText: isArabic ? answerAr : answerEn,
+    };
+  }
+
+  // Intent: Total Income ("دخلي الشهر ده كام؟" / "قبضت كام؟")
+  if (intent === 'total_income') {
+    let rawPool = [];
+    if (dateRange.source === 'archive' && dateRange.archive) {
+      rawPool = Array.isArray(dateRange.archive.transactions) ? dateRange.archive.transactions : [];
+    } else if (dateRange.source === 'current_cycle') {
+      rawPool = Array.isArray(transactions) ? transactions : [];
+    } else {
+      rawPool = collectAllTransactions(transactions, archivedMonths).filter((tx) => {
+        const d = tx.date || '';
+        if (dateRange.startDate && d < dateRange.startDate) return false;
+        if (dateRange.endDate && d > dateRange.endDate) return false;
+        return true;
+      });
+    }
+    const incomeTxs = rawPool.filter((tx) => tx && (tx.type === 'income' || tx.categoryId === 'incomings'));
+    const txTotal = incomeTxs.reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+    const totalIncome =
+      incomeTxs.length > 0
+        ? txTotal
+        : dateRange.key === 'this_month'
+        ? parseFloat(balances?.totalIncomings) || 0
+        : 0;
+    const count = incomeTxs.length;
+
+    const answerAr =
+      totalIncome > 0
+        ? `إجمالي الدخل والإيرادات في ${dateRange.labelAr} هو ${formatMoneyLocal(totalIncome)} ${sym}` +
+          (count > 0 ? ` (من خلال ${count} عملية).` : '.')
+        : `لا توجد إيرادات أو دخل إضافي مسجل في ${dateRange.labelAr} (0 ${sym}).`;
+    const answerEn =
+      totalIncome > 0
+        ? `Your total income in ${dateRange.labelEn} is ${formatMoneyLocal(totalIncome)} ${sym}.`
+        : `No income recorded in ${dateRange.labelEn} (0 ${sym}).`;
+    return {
+      ok: true,
+      intent,
+      dateRange,
+      summaryData: { totalIncome, count },
+      answerAr,
+      answerEn,
+      spokenText: isArabic ? answerAr : answerEn,
+    };
+  }
+
   // Intent: Credit Card Debts & Monthly Dues ("عليا قد إيه كروت الشهر ده؟", "مستحقات الكروت كام؟")
   if (intent === 'credit_card_dues') {
     const totalCcDebt = parseFloat(balances?.totalCcDebt) || 0;
@@ -1876,18 +2031,27 @@ export const answerFinancialQuestion = (questionText = '', contextData = {}) => 
       .map((c) => `${c.nameEn} ${formatMoneyLocal(c.total)} ${sym}`)
       .join(', ');
 
+    const curDueNoteAr =
+      typeof balances?.daysUntilCurrentDue === 'number'
+        ? `قبل ${curDueDate}، باقي ${balances.daysUntilCurrentDue} يوم`
+        : `قبل ${curDueDate}`;
+    const nextDueNoteAr =
+      typeof balances?.daysUntilNextDue === 'number'
+        ? `قبل ${nextDueDate}، باقي ${balances.daysUntilNextDue} يوم`
+        : `قبل ${nextDueDate}`;
+
     let answerAr = '';
     let answerEn = '';
     if (asksNextMonth) {
       answerAr =
-        `المستحق على الكروت الشهر القادم (قبل ${nextDueDate}) هو ${formatMoneyLocal(dueNextMonth)} ${sym}، والمستحق هذا الشهر ${formatMoneyLocal(dueThisMonth)} ${sym}، بإجمالي مديونية كروت ${formatMoneyLocal(totalCcDebt)} ${sym}` +
+        `المستحق على الكروت الشهر القادم (${nextDueNoteAr}) هو ${formatMoneyLocal(dueNextMonth)} ${sym}، والمستحق هذا الشهر ${formatMoneyLocal(dueThisMonth)} ${sym}، بإجمالي مديونية كروت ${formatMoneyLocal(totalCcDebt)} ${sym}` +
         (cardsBreakdownAr ? ` (${cardsBreakdownAr}).` : '.');
       answerEn =
         `Credit card dues next month (before ${nextDueDate}) are ${formatMoneyLocal(dueNextMonth)} ${sym}, and due this month is ${formatMoneyLocal(dueThisMonth)} ${sym}, for a total card debt of ${formatMoneyLocal(totalCcDebt)} ${sym}` +
         (cardsBreakdownEn ? ` (${cardsBreakdownEn}).` : '.');
     } else {
       answerAr =
-        `عليك مستحقات كروت واجبة السداد هذا الشهر (قبل ${curDueDate}) بقيمة ${formatMoneyLocal(dueThisMonth)} ${sym}` +
+        `عليك مستحقات كروت واجبة السداد هذا الشهر (${curDueNoteAr}) بقيمة ${formatMoneyLocal(dueThisMonth)} ${sym}` +
         (dueNextMonth > 0 ? `، ومستحق للشهر القادم ${formatMoneyLocal(dueNextMonth)} ${sym}` : '') +
         `، وإجمالي مديونية كل الكروت حالياً ${formatMoneyLocal(totalCcDebt)} ${sym}` +
         (cardsBreakdownAr ? ` (${cardsBreakdownAr}).` : '.');
@@ -2022,7 +2186,9 @@ export const answerFinancialQuestion = (questionText = '', contextData = {}) => 
 
   // Intent: Transaction count or Total expenses (with optional Category + Payment Method + Date Range!)
   if (intent === 'transaction_count' || intent === 'total_expenses') {
-    const includeCcForDaily = !categoryFilter && (dateRange.key === 'today' || dateRange.key === 'yesterday');
+    const includeCcForDaily =
+      !categoryFilter &&
+      (dateRange.key === 'today' || dateRange.key === 'yesterday' || dateRange.key === 'day_before_yesterday');
     const baseTxs = getExpensesForDateRange(dateRange, {
       currentTransactions: transactions,
       archivedMonths,
@@ -2088,11 +2254,9 @@ export const answerFinancialQuestion = (questionText = '', contextData = {}) => 
     };
   }
 
-  // Fallback clarification (never guess!)
-  const answerAr =
-    'لم أفهم سؤالك بدقة. جرب تسألني مثلاً: «صرفت كام على الأكل الشهر ده؟» أو «صرفت كام بالكريدت كارد؟» أو «أكتر بند صرفت فيه إيه؟» أو «وريني أكبر 5 عمليات صرف».';
-  const answerEn =
-    'I did not fully understand your question. Try asking: "How much did I spend on food?", "Credit card spending?", "Top category?", or "Top 5 expenses".';
+  // Fallback clarification (never guess — ultra short!)
+  const answerAr = 'مش فاهم ؟ عيد السؤال';
+  const answerEn = 'Did not understand? Repeat the question';
   return {
     ok: false,
     intent: 'unknown',
@@ -2197,9 +2361,7 @@ export const answerConversationalQuestion = (
     /^(تمام\s+)?(اقفل|اغلق|قفل|غلق|سكر|اطلع من|اخرج من)\s+(البرنامج|التطبيق|مصروفي|مصروفى|الابليكيشن)$/.test(norm) ||
     /(تمام\s+(اقفل|اغلق|قفل)\s+(البرنامج|التطبيق|مصروفي|مصروفى))/.test(norm) ||
     /^(ok\s+|okay\s+)?(close|exit|quit)\s+(the\s+)?(app|application|masrofy)$/.test(norm) ||
-    /^(?:تمام\s+|يا\s*مصروفي\s+|لو\s*سمحت\s+)?(?:عايز\s+|عاوز\s+|اريد\s+|ممكن\s+)?(?:افتح\s+(?:شاشه\s+)?)?(?:سجل\s+المصاريف\s+دي|سجل\s+المصاريف\s+دول|سجل\s+المصروف\s+ده|سجل\s+المصاريف|سجل\s+المصروف|سجل\s+مصاريف|سجل\s+مصروف(?:\s+جديد)?|سجل\s+معايا|اسجل\s+مصروف(?:\s+جديد)?|اسجل\s+مصاريف|تسجيل\s+مصروف(?:\s+جديد)?|تسجيل\s+مصاريف|ضيف\s+مصروف(?:\s+جديد)?|اضف\s+مصروف(?:\s+جديد)?|اضيف\s+مصروف(?:\s+جديد)?|اضافه\s+مصروف|ادخل\s+مصروف(?:\s+جديد)?|ادخال\s+مصروف|حط\s+مصروف|log\s+(?:an?\s+|this\s+)?expenses?|add\s+(?:an?\s+|new\s+)?expenses?|record\s+(?:an?\s+|this\s+)?expenses?)(?:[\s:،,.\-]+(.*))?$/i.test(
-      norm
-    )
+    matchOpenAddExpenseCommand(norm)
   ) {
     return finalize(answerFinancialQuestion(clean, contextData));
   }
@@ -2217,7 +2379,9 @@ export const answerConversationalQuestion = (
   // Helper to get active transactions for carried-over scope
   const getScopedExpenses = ({ dateRange, categoryFilter, paymentFilter, excludeIds = [] }) => {
     const dr = dateRange || parseDateRangeFromQuestion('الشهر ده', { balances, archivedMonths, now });
-    const includeCcForDaily = !categoryFilter && (dr.key === 'today' || dr.key === 'yesterday');
+    const includeCcForDaily =
+      !categoryFilter &&
+      (dr.key === 'today' || dr.key === 'yesterday' || dr.key === 'day_before_yesterday');
     const base = getExpensesForDateRange(dr, {
       currentTransactions: transactions,
       archivedMonths,

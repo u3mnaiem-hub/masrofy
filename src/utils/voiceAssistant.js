@@ -159,42 +159,112 @@ export const subscribeVoiceEvents = ({ onReady, onPartial, onResult, onError, on
   };
 };
 
+let speechSeq = 0;
+let pendingSpeakTimer = null;
+
 /**
- * Speaks text using the device's native TTS engine (e.g. Samsung/Google Arabic voice).
+ * Speaks text using the device's native Android TTS engines (Samsung TTS -> Google TTS -> System Default)
+ * with expo-speech fallback, waiting briefly after stopping SpeechRecognizer so audio focus is clean.
  */
-export const speakText = (text, { language = 'ar', rate = 0.95, pitch = 1.0, onDone } = {}) => {
-  if (!Speech || !Speech.speak) {
-    console.log('[VoiceAssistant] Speech engine not available:', text);
+export const speakText = (text, { language = 'ar', rate = 1.0, pitch = 1.0, onDone } = {}) => {
+  const clean = String(text || '').trim();
+  stopSpeech();
+  const mySeq = speechSeq;
+
+  if (!clean) {
     if (typeof onDone === 'function') onDone();
     return;
   }
-  try {
-    Speech.stop();
-    let doneCalled = false;
-    const triggerDone = () => {
-      if (!doneCalled) {
-        doneCalled = true;
-        if (typeof onDone === 'function') onDone();
+
+  let doneCalled = false;
+  const triggerDone = () => {
+    if (!doneCalled) {
+      doneCalled = true;
+      if (typeof onDone === 'function') onDone();
+    }
+  };
+
+  const runSpeak = async () => {
+    if (speechSeq !== mySeq) return;
+
+    if (Platform.OS === 'android' && VoiceInputNative) {
+      if (typeof VoiceInputNative.speakWithSamsungTts === 'function') {
+        try {
+          const ok = await VoiceInputNative.speakWithSamsungTts(clean, language, rate);
+          if (speechSeq !== mySeq) return;
+          if (ok) {
+            triggerDone();
+            return;
+          }
+        } catch {}
       }
-    };
-    Speech.speak(text, {
-      language: language === 'ar' ? 'ar-EG' : 'en-US',
-      rate,
-      pitch,
-      onDone: triggerDone,
-      onStopped: triggerDone,
-      onError: triggerDone,
-    });
-  } catch (err) {
-    console.warn('[VoiceAssistant] speak error:', err);
-    if (typeof onDone === 'function') onDone();
-  }
+
+      if (typeof VoiceInputNative.speakWithGoogleTts === 'function') {
+        try {
+          const ok = await VoiceInputNative.speakWithGoogleTts(clean, language, true, rate);
+          if (speechSeq !== mySeq) return;
+          if (ok) {
+            triggerDone();
+            return;
+          }
+        } catch {}
+      }
+
+      if (typeof VoiceInputNative.speakWithDefaultTts === 'function') {
+        try {
+          const ok = await VoiceInputNative.speakWithDefaultTts(clean, language, rate);
+          if (speechSeq !== mySeq) return;
+          if (ok) {
+            triggerDone();
+            return;
+          }
+        } catch {}
+      }
+    }
+
+    if (speechSeq !== mySeq) return;
+
+    if (!Speech || !Speech.speak) {
+      console.log('[VoiceAssistant] Speech engine not available:', clean);
+      triggerDone();
+      return;
+    }
+
+    try {
+      Speech.speak(clean, {
+        language: language === 'ar' ? 'ar-EG' : 'en-US',
+        rate,
+        pitch,
+        onDone: triggerDone,
+        onStopped: triggerDone,
+        onError: triggerDone,
+      });
+    } catch (err) {
+      console.warn('[VoiceAssistant] speak error:', err);
+      triggerDone();
+    }
+  };
+
+  pendingSpeakTimer = setTimeout(() => {
+    pendingSpeakTimer = null;
+    runSpeak();
+  }, 110);
 };
 
 export const stopSpeech = () => {
+  speechSeq += 1;
+  if (pendingSpeakTimer) {
+    clearTimeout(pendingSpeakTimer);
+    pendingSpeakTimer = null;
+  }
   if (Speech && Speech.stop) {
     try {
       Speech.stop();
     } catch {}
+  }
+  if (VoiceInputNative) {
+    try { VoiceInputNative.stopSamsungTts?.(); } catch {}
+    try { VoiceInputNative.stopGoogleTts?.(); } catch {}
+    try { VoiceInputNative.stopDefaultTts?.(); } catch {}
   }
 };

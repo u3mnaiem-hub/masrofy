@@ -96,6 +96,14 @@ function MainApp() {
     try { BackHandler.exitApp(); } catch (_) {}
   };
 
+  if (isLoading && widgetQuickVoiceMode) {
+    return (
+      <View style={[styles.container, { backgroundColor: '#0F172A' }]}>
+        <StatusBar style="light" backgroundColor="#0F172A" />
+      </View>
+    );
+  }
+
   if (!isLoading && isLockRequired && !isAppUnlocked && widgetQuickVoiceMode) {
     return (
       <View style={[styles.container, { backgroundColor: '#0F172A' }]}>
@@ -105,6 +113,7 @@ function MainApp() {
             visible={true}
             autoStartMic={true}
             launchedFromWidget={true}
+            triggerKey={externalVoiceTrigger}
             onOpenAddExpense={({ initialText = '' } = {}) => {
               setWidgetInitialVoiceText(initialText || '');
               setWidgetSubMode('add_expense');

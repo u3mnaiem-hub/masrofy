@@ -18,6 +18,7 @@ import {
   speakText,
   stopSpeech,
   startSingleShotVoiceListening,
+  finishNativeVoiceListening,
   stopNativeVoiceListening,
   subscribeVoiceEvents,
 } from '../utils/voiceAssistant';
@@ -32,6 +33,7 @@ export const VoiceQueryModal = ({
   onOpenAddExpense,
   autoStartMic = false,
   launchedFromWidget = false,
+  triggerKey = 0,
 }) => {
   const {
     transactions,
@@ -52,6 +54,7 @@ export const VoiceQueryModal = ({
   const [userQuery, setUserQuery] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [liveTranscript, setLiveTranscript] = useState('');
+  const [latestAnswer, setLatestAnswer] = useState(null);
   const [chatHistory, setChatHistory] = useState([]);
   const [voiceError, setVoiceError] = useState('');
 
@@ -60,16 +63,22 @@ export const VoiceQueryModal = ({
   const autoMicTimerRef = useRef(null);
   const scrollRef = useRef(null);
   const isActiveModalRef = useRef(false);
+  const liveTranscriptRef = useRef('');
+  const voiceResultHandledRef = useRef(false);
 
-  const { todayTotal, todayCount, yesterdayTotal, yesterdayCount, todayStr, yesterdayStr } =
+  const { todayTotal, todayCount, yesterdayTotal, yesterdayCount } =
     todayAndYesterdayTotals || {
       todayTotal: 0,
       todayCount: 0,
       yesterdayTotal: 0,
       yesterdayCount: 0,
-      todayStr: '',
-      yesterdayStr: '',
     };
+
+  const scrollAnswerToTop = () => {
+    setTimeout(() => {
+      scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+    }, 60);
+  };
 
   const stopAllAudio = () => {
     if (autoMicTimerRef.current) {
@@ -80,11 +89,14 @@ export const VoiceQueryModal = ({
     stopSpeech();
     setIsListening(false);
     setLiveTranscript('');
+    liveTranscriptRef.current = '';
   };
 
   const startListeningForQuestion = async () => {
     setVoiceError('');
     setLiveTranscript('');
+    liveTranscriptRef.current = '';
+    voiceResultHandledRef.current = false;
     stopSpeech();
     try {
       setIsListening(true);
@@ -106,6 +118,7 @@ export const VoiceQueryModal = ({
     setUserQuery('');
     setVoiceError('');
     setLiveTranscript('');
+    liveTranscriptRef.current = '';
 
     const result = answerConversationalQuestion(
       query,
@@ -147,11 +160,14 @@ export const VoiceQueryModal = ({
     // 2. Direct Close App Voice Command ("اقفل البرنامج")
     if (result?.action === 'CLOSE_APP') {
       const byeMsg = result.spokenText || (isArabic ? 'تمام، مع السلامة' : 'Alright, goodbye');
+      const byeDisplay = isArabic ? result.answerAr : result.answerEn;
+      setLatestAnswer({ question: query, answer: byeDisplay, spokenText: byeMsg, isFallback: false });
       setChatHistory((prev) => [
         ...prev,
         { id: `u_${Date.now()}`, role: 'user', text: query },
-        { id: `a_${Date.now() + 1}`, role: 'assistant', text: isArabic ? result.answerAr : result.answerEn },
+        { id: `a_${Date.now() + 1}`, role: 'assistant', text: byeDisplay },
       ]);
+      scrollAnswerToTop();
       speakText(byeMsg, { language });
       setTimeout(() => {
         try {
@@ -167,20 +183,23 @@ export const VoiceQueryModal = ({
       return;
     }
 
-    // 3. Financial / Conversational Answer -> Append Bubble & Speak Aloud!
+    // 3. Financial / Conversational Answer -> Pin Top Answer Card, Append History, Keep Screen at Top & Speak Aloud!
     const answerDisplay = isArabic ? result.answerAr : result.answerEn;
     const spokenReply = result.spokenText || answerDisplay;
 
+    setLatestAnswer({
+      question: query,
+      answer: answerDisplay,
+      spokenText: spokenReply,
+      isFallback: !result.ok,
+    });
     setChatHistory((prev) => [
       ...prev,
       { id: `u_${Date.now()}`, role: 'user', text: query },
       { id: `a_${Date.now() + 1}`, role: 'assistant', text: answerDisplay, spokenText: spokenReply },
     ]);
 
-    setTimeout(() => {
-      scrollRef.current?.scrollToEnd?.({ animated: true });
-    }, 100);
-
+    scrollAnswerToTop();
     speakText(spokenReply, { language });
   };
 
@@ -203,14 +222,18 @@ export const VoiceQueryModal = ({
       onPartial: (partial) => {
         if (!isActiveModalRef.current) return;
         if (partial) {
+          liveTranscriptRef.current = partial;
           setLiveTranscript(partial);
         }
       },
       onResult: (finalText) => {
         if (!isActiveModalRef.current) return;
         setIsListening(false);
+        const clean = String(finalText || liveTranscriptRef.current || '').trim();
         setLiveTranscript('');
-        const clean = String(finalText || '').trim();
+        liveTranscriptRef.current = '';
+        if (voiceResultHandledRef.current) return;
+        voiceResultHandledRef.current = true;
         if (clean && processSpokenQueryRef.current) {
           processSpokenQueryRef.current(clean);
         }
@@ -218,10 +241,30 @@ export const VoiceQueryModal = ({
       onError: (err) => {
         if (!isActiveModalRef.current) return;
         setIsListening(false);
+        const pendingSpeech = String(liveTranscriptRef.current || '').trim();
         setLiveTranscript('');
-        if (err?.message) {
-          setVoiceError(err.message);
+        liveTranscriptRef.current = '';
+
+        if (pendingSpeech && !voiceResultHandledRef.current) {
+          voiceResultHandledRef.current = true;
+          processSpokenQueryRef.current?.(pendingSpeech);
+          return;
         }
+
+        if (err?.code === 9 || err?.code === 3 || err?.code === 2 || err?.code === 4) {
+          if (err?.message) setVoiceError(err.message);
+          return;
+        }
+
+        const retryMsg = isArabic ? 'مش فاهم ؟ عيد السؤال' : 'Did not understand? Repeat the question';
+        setLatestAnswer({
+          question: '',
+          answer: retryMsg,
+          spokenText: retryMsg,
+          isFallback: true,
+        });
+        scrollAnswerToTop();
+        speakText(retryMsg, { language });
       },
       onEnd: () => {
         if (!isActiveModalRef.current) return;
@@ -232,16 +275,19 @@ export const VoiceQueryModal = ({
     return () => {
       unsub();
     };
-  }, [visible, isArabic]);
+  }, [visible, isArabic, language]);
 
   // Reset state & either auto-open Mic (Floating FAB / Widget) or speak overview
   useEffect(() => {
     if (visible) {
       convStateRef.current = createConversationState();
       setUserQuery('');
+      setLatestAnswer(null);
       setChatHistory([]);
       setVoiceError('');
       setLiveTranscript('');
+      liveTranscriptRef.current = '';
+      voiceResultHandledRef.current = false;
 
       if (autoStartMic) {
         if (autoMicTimerRef.current) clearTimeout(autoMicTimerRef.current);
@@ -249,7 +295,7 @@ export const VoiceQueryModal = ({
           if (isActiveModalRef.current) {
             startListeningForQuestion();
           }
-        }, 160);
+        }, 180);
       } else {
         const greeting = isArabic
           ? `أهلاً بك. مصروف اليوم شامل الكروت ${todayTotal} ${currency.symbol}، وأمس ${yesterdayTotal} ${currency.symbol}. اضغط المايك واسألني أي سؤال.`
@@ -262,7 +308,7 @@ export const VoiceQueryModal = ({
     return () => {
       stopAllAudio();
     };
-  }, [visible, autoStartMic]);
+  }, [visible, autoStartMic, triggerKey]);
 
   const quickPrompts = isArabic
     ? [
@@ -286,6 +332,35 @@ export const VoiceQueryModal = ({
     stopAllAudio();
     if (typeof onClose === 'function') {
       onClose();
+    }
+  };
+
+  const handleMicPress = async () => {
+    if (isListening) {
+      const cachedTranscript = String(liveTranscriptRef.current || '').trim();
+      const finalSpoken = await finishNativeVoiceListening();
+      setIsListening(false);
+      const clean = String(finalSpoken || cachedTranscript || '').trim();
+      setLiveTranscript('');
+      liveTranscriptRef.current = '';
+      if (!voiceResultHandledRef.current) {
+        voiceResultHandledRef.current = true;
+        if (clean) {
+          handleAskQuestion(clean);
+        } else {
+          const retryMsg = isArabic ? 'مش فاهم ؟ عيد السؤال' : 'Did not understand? Repeat the question';
+          setLatestAnswer({
+            question: '',
+            answer: retryMsg,
+            spokenText: retryMsg,
+            isFallback: true,
+          });
+          scrollAnswerToTop();
+          speakText(retryMsg, { language });
+        }
+      }
+    } else {
+      startListeningForQuestion();
     }
   };
 
@@ -365,14 +440,7 @@ export const VoiceQueryModal = ({
                       experimental_backgroundImage: themeColors.heroGradientCss,
                     },
                 ]}
-                onPress={() => {
-                  if (isListening) {
-                    stopNativeVoiceListening();
-                    setIsListening(false);
-                  } else {
-                    startListeningForQuestion();
-                  }
-                }}
+                onPress={handleMicPress}
                 activeOpacity={0.82}
               >
                 <MaterialCommunityIcons
@@ -385,8 +453,8 @@ export const VoiceQueryModal = ({
               <Text style={[styles.micStatusTitle, isDarkMode && { color: themeColors.textPrimary }]}>
                 {isListening
                   ? isArabic
-                    ? '🔴 أنصت إليك الآن... اسأل سؤالك أو قل «سجل المصاريف دي»'
-                    : '🔴 Listening now... Ask your question or say "Log expense"'
+                    ? '🔴 أنصت إليك الآن... اسأل سؤالك (أو اضغط لإرسال السؤال)'
+                    : '🔴 Listening now... Ask your question (or tap to finish)'
                   : isArabic
                   ? 'اضغط المايك للتحدث مع مصروفي صوتياً'
                   : 'Tap the Mic to ask Masrofy by voice'}
@@ -406,6 +474,101 @@ export const VoiceQueryModal = ({
 
               {voiceError ? <Text style={styles.errorText}>{voiceError}</Text> : null}
             </View>
+
+            {/* Pinned Answer Card right at the top below the Mic Card so screen always stops clearly on the answer */}
+            {latestAnswer && (
+              <View
+                style={[
+                  styles.latestAnswerCard,
+                  SHADOWS.medium,
+                  {
+                    backgroundColor: latestAnswer.isFallback
+                      ? isDarkMode
+                        ? '#451A03'
+                        : '#FEF3C7'
+                      : isDarkMode
+                      ? '#064E3B'
+                      : '#ECFDF5',
+                    borderColor: latestAnswer.isFallback
+                      ? '#F59E0B'
+                      : isDarkMode
+                      ? '#34D399'
+                      : '#10B981',
+                  },
+                ]}
+              >
+                {!!latestAnswer.question && (
+                  <Text
+                    style={[
+                      styles.latestQuestionLabel,
+                      isArabic && { textAlign: 'right' },
+                      { color: isDarkMode ? '#A7F3D0' : '#047857' },
+                    ]}
+                  >
+                    {isArabic ? `سؤالك: «${latestAnswer.question}»` : `Your question: "${latestAnswer.question}"`}
+                  </Text>
+                )}
+
+                <Text
+                  style={[
+                    styles.latestAnswerText,
+                    isArabic && { textAlign: 'right' },
+                    {
+                      color: latestAnswer.isFallback
+                        ? isDarkMode
+                          ? '#FDE68A'
+                          : '#92400E'
+                        : isDarkMode
+                        ? '#FFFFFF'
+                        : '#064E3B',
+                    },
+                  ]}
+                >
+                  {latestAnswer.answer}
+                </Text>
+
+                <View style={[styles.latestAnswerFooter, isArabic && { flexDirection: 'row-reverse' }]}>
+                  <TouchableOpacity
+                    style={[
+                      styles.replayAnswerBtn,
+                      {
+                        backgroundColor: latestAnswer.isFallback ? '#D97706' : '#059669',
+                      },
+                    ]}
+                    onPress={() => speakText(latestAnswer.spokenText || latestAnswer.answer, { language })}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="volume-high" size={18} color="#FFFFFF" />
+                    <Text style={styles.replayAnswerBtnText}>
+                      {isArabic ? 'إعادة النطق 🔊' : 'Speak Again 🔊'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.askAgainBtn,
+                      isDarkMode && { backgroundColor: themeColors.surfaceSecondary, borderColor: themeColors.border },
+                    ]}
+                    onPress={startListeningForQuestion}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons
+                      name="microphone"
+                      size={17}
+                      color={isDarkMode ? themeColors.primary : COLORS.primaryDark}
+                    />
+                    <Text
+                      style={[
+                        styles.askAgainBtnText,
+                        isDarkMode && { color: themeColors.primary },
+                      ]}
+                    >
+                      {isArabic ? 'سؤال جديد' : 'Ask Again'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
 
             {/* Quick Summary Row: Today & Yesterday (Includes Credit Card Payments cc_pyd) */}
             <View style={[styles.summaryGrid, isArabic && { flexDirection: 'row-reverse' }]}>
@@ -460,68 +623,7 @@ export const VoiceQueryModal = ({
               </TouchableOpacity>
             </View>
 
-            {/* Conversational Answers Feed */}
-            {chatHistory.length > 0 && (
-              <View
-                style={[
-                  styles.chatContainer,
-                  isDarkMode && { backgroundColor: themeColors.surface, borderColor: themeColors.border },
-                ]}
-              >
-                {chatHistory.map((item) => {
-                  const isUser = item.role === 'user';
-                  return (
-                    <View
-                      key={item.id}
-                      style={[
-                        styles.chatBubble,
-                        isUser
-                          ? [
-                              styles.userBubble,
-                              {
-                                alignSelf: isArabic ? 'flex-end' : 'flex-start',
-                                backgroundColor: themeColors?.primary || COLORS.primary,
-                              },
-                            ]
-                          : [
-                              styles.assistantBubble,
-                              {
-                                alignSelf: isArabic ? 'flex-start' : 'flex-end',
-                                backgroundColor: isDarkMode ? themeColors.surfaceSecondary : '#ECFDF5',
-                                borderColor: isDarkMode ? themeColors.border : '#A7F3D0',
-                              },
-                            ],
-                      ]}
-                    >
-                      <View style={[styles.bubbleRow, isArabic && { flexDirection: 'row-reverse' }]}>
-                        <Text
-                          style={[
-                            styles.bubbleText,
-                            isArabic && { textAlign: 'right' },
-                            isUser
-                              ? { color: '#FFFFFF' }
-                              : { color: isDarkMode ? themeColors.textPrimary : '#064E3B' },
-                          ]}
-                        >
-                          {item.text}
-                        </Text>
-                        {!isUser && (
-                          <TouchableOpacity
-                            onPress={() => speakText(item.spokenText || item.text, { language })}
-                            style={styles.replayBtn}
-                            activeOpacity={0.7}
-                          >
-                            <MaterialCommunityIcons name="volume-high" size={18} color="#059669" />
-                          </TouchableOpacity>
-                        )}
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-            )}
-
-            {/* Quick Voice Question Variations & Text Input */}
+            {/* Quick Voice Question Variations & Text Input (kept compact: 6 examples only) */}
             <View
               style={[
                 styles.queryBox,
@@ -535,7 +637,7 @@ export const VoiceQueryModal = ({
                   isDarkMode && { color: themeColors.textPrimary },
                 ]}
               >
-                {isArabic ? 'أسئلة سريعة جاهزة (أو اكتب سؤالك):' : 'Quick Questions (or type yours):'}
+                {isArabic ? 'أمثلة أسئلة سريعة (أو اكتب سؤالك):' : 'Quick Question Examples (or type yours):'}
               </Text>
 
               <View style={[styles.pillsWrap, isArabic && { flexDirection: 'row-reverse' }]}>
@@ -599,19 +701,89 @@ export const VoiceQueryModal = ({
                     if (userQuery.trim()) {
                       handleAskQuestion();
                     } else {
-                      startListeningForQuestion();
+                      handleMicPress();
                     }
                   }}
                   activeOpacity={0.75}
                 >
                   <MaterialCommunityIcons
-                    name={userQuery.trim() ? 'send' : 'microphone'}
+                    name={userQuery.trim() ? 'send' : isListening ? 'microphone-off' : 'microphone'}
                     size={20}
                     color="#FFFFFF"
                   />
                 </TouchableOpacity>
               </View>
             </View>
+
+            {/* Earlier Conversation History */}
+            {chatHistory.length > 2 && (
+              <View
+                style={[
+                  styles.chatContainer,
+                  isDarkMode && { backgroundColor: themeColors.surface, borderColor: themeColors.border },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.historySectionTitle,
+                    isArabic && { textAlign: 'right' },
+                    isDarkMode && { color: themeColors.textSecondary },
+                  ]}
+                >
+                  {isArabic ? 'سجل الأسئلة السابقة في هذه الجلسة:' : 'Previous questions in this session:'}
+                </Text>
+                {chatHistory.slice(0, -2).map((item) => {
+                  const isUser = item.role === 'user';
+                  return (
+                    <View
+                      key={item.id}
+                      style={[
+                        styles.chatBubble,
+                        isUser
+                          ? [
+                              styles.userBubble,
+                              {
+                                alignSelf: isArabic ? 'flex-end' : 'flex-start',
+                                backgroundColor: themeColors?.primary || COLORS.primary,
+                              },
+                            ]
+                          : [
+                              styles.assistantBubble,
+                              {
+                                alignSelf: isArabic ? 'flex-start' : 'flex-end',
+                                backgroundColor: isDarkMode ? themeColors.surfaceSecondary : '#ECFDF5',
+                                borderColor: isDarkMode ? themeColors.border : '#A7F3D0',
+                              },
+                            ],
+                      ]}
+                    >
+                      <View style={[styles.bubbleRow, isArabic && { flexDirection: 'row-reverse' }]}>
+                        <Text
+                          style={[
+                            styles.bubbleText,
+                            isArabic && { textAlign: 'right' },
+                            isUser
+                              ? { color: '#FFFFFF' }
+                              : { color: isDarkMode ? themeColors.textPrimary : '#064E3B' },
+                          ]}
+                        >
+                          {item.text}
+                        </Text>
+                        {!isUser && (
+                          <TouchableOpacity
+                            onPress={() => speakText(item.spokenText || item.text, { language })}
+                            style={styles.replayBtn}
+                            activeOpacity={0.7}
+                          >
+                            <MaterialCommunityIcons name="volume-high" size={18} color="#059669" />
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
 
             {/* Direct Voice Expense Entry Button */}
             {onOpenAddExpense && (
@@ -753,6 +925,56 @@ const styles = StyleSheet.create({
     color: '#DC2626',
     textAlign: 'center',
   },
+  latestAnswerCard: {
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 2,
+    gap: 10,
+  },
+  latestQuestionLabel: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  latestAnswerText: {
+    fontSize: 15,
+    fontWeight: '800',
+    lineHeight: 23,
+  },
+  latestAnswerFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 2,
+  },
+  replayAnswerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  replayAnswerBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  askAgainBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+  },
+  askAgainBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.primaryDark,
+  },
   summaryGrid: {
     flexDirection: 'row',
     gap: 10,
@@ -786,6 +1008,12 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginTop: 3,
     fontWeight: '600',
+  },
+  historySectionTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+    marginBottom: 4,
   },
   chatContainer: {
     backgroundColor: COLORS.surface,
