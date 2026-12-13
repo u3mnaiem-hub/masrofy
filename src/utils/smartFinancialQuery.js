@@ -541,7 +541,7 @@ const getAccountDisplayName = (pmId, allPaymentMethods = [], isArabic = true) =>
   const found = (allPaymentMethods || []).find((m) => m.id === pmId);
   if (found) return isArabic ? (found.nameAr || found.displayName || found.name) : (found.name || found.displayName || found.nameAr);
   if (pmId === 'csh') return isArabic ? 'كاش' : 'Cash';
-  if (pmId === 'dc') return isArabic ? 'الحساب البنكي' : 'Bank (DC)';
+  if (pmId === 'dc') return isArabic ? 'حساب بنكي 1' : 'Bank 1 (DC)';
   if (pmId === 'cc_ar') return isArabic ? 'البنك العربي (CC)' : 'Arab Bank CC';
   if (pmId === 'cc_ca') return isArabic ? 'كريدي أجريكول (CC)' : 'Crédit Agricole CC';
   return pmId || '';
@@ -2271,6 +2271,17 @@ export const answerFinancialQuestion = (questionText = '', contextData = {}) => 
 // PHASE 4: CONVERSATIONAL FOLLOW-UPS & MULTI-TURN CONTEXT RETENTION
 // ==========================================
 
+export const stripDatesForSpeech = (text = '', isArabic = true) => {
+  let out = String(text || '');
+  if (!out) return '';
+  out = out.replace(/قبل\s+\d{4}-\d{2}-(\d{1,2})/g, (_, d) => `قبل يوم ${parseInt(d, 10)}`);
+  out = out.replace(/before\s+\d{4}-\d{2}-(\d{1,2})/gi, (_, d) => `before day ${parseInt(d, 10)}`);
+  out = out.replace(/\s*\([^)]*\d{4}-\d{2}-\d{2}[^)]*\)/g, '');
+  out = out.replace(/\s*(?:من|إلى|بتاريخ|في)\s*\d{4}-\d{2}-\d{2}/g, '');
+  out = out.replace(/\b\d{4}-\d{2}-\d{2}\b/g, '');
+  return out.replace(/\s{2,}/g, ' ').replace(/\s+([،.,])/g, '$1').trim();
+};
+
 export const createConversationState = () => ({
   lastQuery: '',
   lastIntent: null,
@@ -2353,7 +2364,12 @@ export const answerConversationalQuestion = (
       ],
     };
 
-    return { ...res, nextState };
+    const cleanSpoken = stripDatesForSpeech(
+      res.spokenText !== undefined ? res.spokenText : (isArabic ? res.answerAr : res.answerEn),
+      isArabic
+    );
+
+    return { ...res, spokenText: cleanSpoken, nextState };
   };
 
   // Direct App Control Commands (highest priority — work even mid-conversation)

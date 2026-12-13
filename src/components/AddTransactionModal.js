@@ -1163,7 +1163,9 @@ export const AddTransactionModal = ({
                         {card.dueThisMonth > 0 && (
                           <View style={[styles.targetCardDebtRow, isArabic && { flexDirection: 'row-reverse' }]}>
                             <Text style={styles.targetCardDueLabel}>
-                              {isArabic ? 'مستحق 25/11:' : 'Due 25/11:'}
+                              {isArabic
+                                ? `مستحق ${formatShortDueMonth(balances.currentMonthDueDate || computeDueDateWithOffset(date, 0))}:`
+                                : `Due ${formatShortDueMonth(balances.currentMonthDueDate || computeDueDateWithOffset(date, 0))}:`}
                             </Text>
                             <Text style={styles.targetCardDueVal}>
                               {formatAmount(card.dueThisMonth)} {currency.symbol}
@@ -1200,8 +1202,8 @@ export const AddTransactionModal = ({
                       <MaterialCommunityIcons name="calendar-alert" size={13} color="#1E40AF" />
                       <Text style={styles.quickPayChipBlueText}>
                         {isArabic
-                          ? `مستحق 25/11 (${formatAmount(selectedCardObj.dueThisMonth)} ${currency.symbol})`
-                          : `Due 25/11 (${formatAmount(selectedCardObj.dueThisMonth)})`}
+                          ? `مستحق ${formatShortDueMonth(balances.currentMonthDueDate || computeDueDateWithOffset(date, 0))} (${formatAmount(selectedCardObj.dueThisMonth)} ${currency.symbol})`
+                          : `Due ${formatShortDueMonth(balances.currentMonthDueDate || computeDueDateWithOffset(date, 0))} (${formatAmount(selectedCardObj.dueThisMonth)})`}
                       </Text>
                     </TouchableOpacity>
                   )}

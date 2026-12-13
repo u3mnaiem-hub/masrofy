@@ -198,3 +198,14 @@ test('Unknown or unrecognized questions return ultra-short Egyptian Arabic phras
     assert.equal(r.spokenText, 'مش فاهم ؟ عيد السؤال');
   }
 });
+
+test('spokenText omits numeric YYYY-MM-DD dates while keeping full display answer', () => {
+  const todayRes = answerConversationalQuestion('صرفت كام النهاردة؟', baseContext, createConversationState());
+  assert.match(todayRes.answerAr, /2026-12-08/);
+  assert.doesNotMatch(todayRes.spokenText, /\d{4}-\d{2}-\d{2}/);
+
+  const duesRes = answerConversationalQuestion('عليا قد ايه كروت الشهر ده؟', baseContext, createConversationState());
+  assert.match(duesRes.answerAr, /2026-12-25/);
+  assert.doesNotMatch(duesRes.spokenText, /\d{4}-\d{2}-\d{2}/);
+  assert.match(duesRes.spokenText, /قبل يوم 25/);
+});

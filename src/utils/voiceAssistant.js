@@ -166,7 +166,7 @@ let pendingSpeakTimer = null;
  * Speaks text using the device's native Android TTS engines (Samsung TTS -> Google TTS -> System Default)
  * with expo-speech fallback, waiting briefly after stopping SpeechRecognizer so audio focus is clean.
  */
-export const speakText = (text, { language = 'ar', rate = 1.0, pitch = 1.0, onDone } = {}) => {
+export const speakText = (text, { language = 'ar', rate = 1.25, pitch = 1.0, onDone } = {}) => {
   const clean = String(text || '').trim();
   stopSpeech();
   const mySeq = speechSeq;

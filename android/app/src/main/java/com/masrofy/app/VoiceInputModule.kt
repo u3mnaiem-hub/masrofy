@@ -7,6 +7,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -33,6 +36,9 @@ import java.io.File
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.PI
+import kotlin.math.sin
 
 class VoiceInputModule(private val reactContext: ReactApplicationContext) :
     ReactContextBaseJavaModule(reactContext) {
@@ -70,6 +76,10 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
     private var defaultTtsInitFailed = false
     private var activeDefaultPromise: Promise? = null
     private var activeDefaultUtteranceId: String? = null
+
+    private val sirenSeq = AtomicInteger(0)
+    private val sirenLock = Any()
+    private var activeSirenTrack: AudioTrack? = null
 
     companion object {
         private const val REQUEST_CAMERA_CAPTURE = 4109
@@ -1186,6 +1196,120 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
         }
     }
 
+    private fun stopSirenInternal() {
+        sirenSeq.incrementAndGet()
+        synchronized(sirenLock) {
+            try {
+                activeSirenTrack?.let { track ->
+                    try { track.pause() } catch (_: Exception) {}
+                    try { track.flush() } catch (_: Exception) {}
+                    try { track.stop() } catch (_: Exception) {}
+                    try { track.release() } catch (_: Exception) {}
+                }
+            } catch (_: Exception) {
+            } finally {
+                activeSirenTrack = null
+            }
+        }
+    }
+
+    @ReactMethod
+    fun stopSirenAlert(promise: Promise) {
+        try {
+            stopSirenInternal()
+            promise.resolve(true)
+        } catch (_: Exception) {
+            promise.resolve(false)
+        }
+    }
+
+    @ReactMethod
+    fun playSirenAlert(durationMsDouble: Double, promise: Promise) {
+        val durationMs = durationMsDouble.toLong().coerceIn(400L, 6000L)
+        stopSirenInternal()
+        val mySeq = sirenSeq.incrementAndGet()
+
+        Thread {
+            var track: AudioTrack? = null
+            try {
+                val sampleRate = 22050
+                val totalSamples = ((sampleRate * durationMs) / 1000L).toInt().coerceAtLeast(1024)
+                val pcm = ShortArray(totalSamples)
+                var phase = 0.0
+                for (i in 0 until totalSamples) {
+                    val tSec = i.toDouble() / sampleRate.toDouble()
+                    // 4 Hz alternating emergency siren sweep between 660 Hz and 980 Hz
+                    val lfo = 0.5 + 0.5 * sin(2.0 * PI * 3.5 * tSec)
+                    val freq = 660.0 + 320.0 * lfo
+                    phase += (2.0 * PI * freq) / sampleRate.toDouble()
+                    val fade = when {
+                        i < 440 -> i / 440.0
+                        i > totalSamples - 440 -> (totalSamples - i) / 440.0
+                        else -> 1.0
+                    }
+                    pcm[i] = (sin(phase) * 20000.0 * fade).toInt().coerceIn(-32767, 32767).toShort()
+                }
+
+                val minBuf = AudioTrack.getMinBufferSize(
+                    sampleRate,
+                    AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT
+                ).coerceAtLeast(4096)
+
+                val builtTrack = AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(sampleRate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+                    )
+                    .setBufferSizeInBytes(minBuf * 2)
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .build()
+
+                track = builtTrack
+                synchronized(sirenLock) {
+                    if (sirenSeq.get() != mySeq) {
+                        try { builtTrack.release() } catch (_: Exception) {}
+                        promise.resolve(false)
+                        return@Thread
+                    }
+                    activeSirenTrack = builtTrack
+                }
+
+                builtTrack.play()
+                var offset = 0
+                val chunk = 2048
+                while (offset < pcm.size && sirenSeq.get() == mySeq) {
+                    val toWrite = minOf(chunk, pcm.size - offset)
+                    val written = builtTrack.write(pcm, offset, toWrite)
+                    if (written <= 0) break
+                    offset += written
+                }
+                if (sirenSeq.get() == mySeq) {
+                    try { builtTrack.stop() } catch (_: Exception) {}
+                }
+                promise.resolve(true)
+            } catch (_: Exception) {
+                promise.resolve(false)
+            } finally {
+                synchronized(sirenLock) {
+                    if (activeSirenTrack === track) {
+                        activeSirenTrack = null
+                    }
+                }
+                try { track?.release() } catch (_: Exception) {}
+            }
+        }.start()
+    }
+
     @ReactMethod
     fun finishAndRemoveTask() {
         UiThreadUtil.runOnUiThread {
@@ -1219,6 +1343,7 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
 
     override fun invalidate() {
         super.invalidate()
+        stopSirenInternal()
         UiThreadUtil.runOnUiThread {
             isSessionActive = false
             sessionId += 1

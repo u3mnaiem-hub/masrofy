@@ -17,6 +17,7 @@ try {
 }
 
 const CHANNEL_ID = 'u3mxpns-cc-due-reminders';
+const SIREN_70_CHANNEL_ID = 'u3mxpns-budget-70-siren';
 
 export const requestNotificationPermissionsAndSetupChannel = async () => {
   try {
@@ -29,6 +30,15 @@ export const requestNotificationPermissionsAndSetupChannel = async () => {
           vibrationPattern: [0, 300, 200, 300],
           lightColor: '#DC2626',
           lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        });
+        await Notifications.setNotificationChannelAsync(SIREN_70_CHANNEL_ID, {
+          name: 'Masrofy 70% Spending Siren Alert (Every 12h)',
+          description: 'Urgent 12-hour alert with siren vibration when spending reaches 70%',
+          importance: Notifications.AndroidImportance.MAX,
+          vibrationPattern: [0, 500, 200, 500, 200, 500],
+          lightColor: '#DC2626',
+          lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+          sound: 'default',
         });
       } catch {}
     }
@@ -58,11 +68,16 @@ export const syncMonthlyCreditCardNotifications = async (
   formatAmount,
   isArabic,
   enabled = true,
-  dailyReminderEnabled = true
+  dailyReminderEnabled = true,
+  siren12hNotificationEnabled = true
 ) => {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
-    if (!enabled && !dailyReminderEnabled) {
+    const totalBase = balances?.totalStartedWith > 0 ? balances.totalStartedWith : 1;
+    const consumptionPct = ((balances?.totalOutflow || 0) / totalBase) * 100;
+    const shouldSchedule70Alert = Boolean(siren12hNotificationEnabled && consumptionPct >= 70);
+
+    if (!enabled && !dailyReminderEnabled && !shouldSchedule70Alert) {
       return { scheduled: 0, granted: false, disabled: true };
     }
 
@@ -70,6 +85,35 @@ export const syncMonthlyCreditCardNotifications = async (
     if (!granted) return { scheduled: 0, granted: false };
 
     let scheduledCount = 0;
+
+    // 0b. Schedule 12-Hour Urgent Siren Notification when Monthly Consumption >= 70%
+    if (shouldSchedule70Alert) {
+      try {
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title: isArabic
+              ? '🚨 تنبيه مصروفي: مراقبة المصروفات بحذر شديد'
+              : '🚨 Masrofy Alert: Monitor Expenses With Extreme Caution',
+            body: isArabic
+              ? `وصلت نسبة المصروفات إلى ${consumptionPct.toFixed(1)}% — يرجى مراقبة المصروفات بحذر شديد!`
+              : `Your spending reached ${consumptionPct.toFixed(1)}% — please monitor expenses with extreme caution!`,
+            sound: 'default',
+            priority: Notifications.AndroidNotificationPriority.MAX,
+            ...(Platform.OS === 'android' ? { channelId: SIREN_70_CHANNEL_ID } : {}),
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes
+              ? Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL
+              : 'timeInterval',
+            seconds: 43200, // Every 12 hours
+            repeats: true,
+          },
+        });
+        scheduledCount += 1;
+      } catch (sirenErr) {
+        console.log('12h 70% siren schedule info:', sirenErr?.message);
+      }
+    }
 
     // 0. Schedule Daily 11:00 PM (23:00) Expense Logging Reminder
     if (dailyReminderEnabled) {

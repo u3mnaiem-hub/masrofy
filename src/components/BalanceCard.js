@@ -9,6 +9,8 @@ import {
   AccessibilityInfo,
   AppState,
   Image,
+  Modal,
+  TouchableWithoutFeedback,
 } from 'react-native';
 
 const MEEZA_CARD_IMAGE = require('../../assets/meeza-card.jpg');
@@ -33,6 +35,7 @@ export const BalanceCard = ({
   const { balances, currency, formatAmount, isArabic, isDarkMode, isOliveDark, isBalancesHidden, deletedAccountIds, themeColors, alertPrefs } = useExpense();
   const [showPlasticCards, setShowPlasticCards] = useState(true);
   const [showAccountsTextDetails, setShowAccountsTextDetails] = useState(false);
+  const [zoomedTile, setZoomedTile] = useState(null);
   const [reduceMotionEnabled, setReduceMotionEnabled] = useState(false);
   const [foregroundCycle, setForegroundCycle] = useState(0);
   const blinkAnim = useRef(new Animated.Value(1)).current;
@@ -312,6 +315,91 @@ export const BalanceCard = ({
         themeColors.isGradient && { experimental_backgroundImage: themeColors.cardGradientCss },
       ]}
     >
+      {/* Enlarged Tile Zoom Preview Modal (2x readable card on tap, tap anywhere outside to dismiss) */}
+      <Modal
+        visible={Boolean(zoomedTile)}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setZoomedTile(null)}
+      >
+        <TouchableWithoutFeedback onPress={() => setZoomedTile(null)}>
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: 'rgba(15, 23, 42, 0.55)',
+              justifyContent: 'center',
+              alignItems: 'center',
+              padding: 20,
+            }}
+          >
+            <TouchableWithoutFeedback onPress={() => {}}>
+              <View
+                style={[
+                  SHADOWS.large,
+                  {
+                    width: '92%',
+                    maxWidth: 380,
+                    minHeight: 168,
+                    borderRadius: 24,
+                    padding: 22,
+                    backgroundColor: zoomedTile?.bg || '#FFFFFF',
+                    borderWidth: 2,
+                    borderColor: zoomedTile?.border || '#CBD5E1',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                  },
+                ]}
+              >
+                <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, isArabic && { flexDirection: 'row-reverse' }]}>
+                  <Text style={{ fontSize: 19, fontWeight: '900', color: zoomedTile?.textColor || '#0F172A', flex: 1, textAlign: isArabic ? 'right' : 'left' }}>
+                    {zoomedTile?.title}
+                  </Text>
+                  <MaterialCommunityIcons name={zoomedTile?.icon || 'credit-card'} size={28} color={zoomedTile?.accentColor || '#0F766E'} />
+                </View>
+
+                <Text style={{ fontSize: 32, fontWeight: '900', color: zoomedTile?.accentColor || '#0F172A', textAlign: isArabic ? 'right' : 'left' }}>
+                  {zoomedTile?.amount}
+                </Text>
+
+                <Text style={{ fontSize: 15, fontWeight: '700', color: zoomedTile?.textColor || '#475569', textAlign: isArabic ? 'right' : 'left' }}>
+                  {zoomedTile?.sub}
+                </Text>
+
+                {zoomedTile?.payCardId && (
+                  <TouchableOpacity
+                    style={{
+                      marginTop: 4,
+                      backgroundColor: '#059669',
+                      borderRadius: 14,
+                      paddingVertical: 12,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexDirection: isArabic ? 'row-reverse' : 'row',
+                      gap: 8,
+                    }}
+                    onPress={() => {
+                      const cardId = zoomedTile.payCardId;
+                      setZoomedTile(null);
+                      onOpenPayCc && onOpenPayCc(cardId);
+                    }}
+                    activeOpacity={0.85}
+                  >
+                    <MaterialCommunityIcons name="credit-card-check" size={20} color="#FFFFFF" />
+                    <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>
+                      {isArabic ? 'سداد البطاقة الآن 💳' : 'Pay Card Now 💳'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+
+                <Text style={{ fontSize: 11, color: '#64748B', textAlign: 'center', marginTop: 2 }}>
+                  {isArabic ? 'اضغط في أي مكان خارج البطاقة للإغلاق' : 'Tap anywhere outside to close'}
+                </Text>
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
+
       {/* 1. TOP SPOTLIGHT: صافي الرصيد المتواجد + ديون الكروت + النسبة المئوية */}
       <View
         style={[
@@ -942,9 +1030,25 @@ export const BalanceCard = ({
           const allTiles = [];
 
           // 1. Cash Tile
+          const cashTitle = isArabic ? 'كاش (Cash)' : 'Cash';
+          const cashAmt = `${formatAmount(balances.availCsh)} ${currency.symbol}`;
+          const cashSub = isArabic ? `بدأنا بـ ${formatAmount(balances.startCsh)}` : `Start ${formatAmount(balances.startCsh)}`;
           allTiles.push(
-            <View
+            <TouchableOpacity
               key="tile_csh"
+              activeOpacity={0.8}
+              onPress={() =>
+                setZoomedTile({
+                  title: cashTitle,
+                  amount: cashAmt,
+                  sub: cashSub,
+                  icon: 'cash',
+                  accentColor: isDarkMode ? themeColors.primary : '#B45309',
+                  bg: isDarkMode ? themeColors.surfaceSecondary : '#FFFBEB',
+                  border: isDarkMode ? themeColors.border : '#FDE68A',
+                  textColor: isDarkMode ? themeColors.textPrimary : '#78350F',
+                })
+              }
               style={[
                 styles.accountCard,
                 styles.beigeCard,
@@ -967,7 +1071,7 @@ export const BalanceCard = ({
                   adjustsFontSizeToFit={true}
                   minimumFontScale={0.75}
                 >
-                  {isArabic ? 'كاش (Cash)' : 'Cash'}
+                  {cashTitle}
                 </Text>
                 <MaterialCommunityIcons name="cash" size={15} color={isDarkMode ? themeColors.primary : '#B45309'} />
               </View>
@@ -980,7 +1084,7 @@ export const BalanceCard = ({
                 ]}
                 numberOfLines={1}
               >
-                {formatAmount(balances.availCsh)} {currency.symbol}
+                {cashAmt}
               </Text>
               <Text
                 style={[
@@ -993,21 +1097,38 @@ export const BalanceCard = ({
                 adjustsFontSizeToFit={true}
                 minimumFontScale={0.75}
               >
-                {isArabic ? `بدأنا بـ ${formatAmount(balances.startCsh)}` : `Start ${formatAmount(balances.startCsh)}`}
+                {cashSub}
               </Text>
-            </View>
+            </TouchableOpacity>
           );
 
-          // 2. DC / Bank Tile
+          // 2. DC / Bank Account 1 Tile
           if (!isDeleted('dc') || (balances.customDebitCardsSummary || []).length > 0) {
             const totalDebitCount = (isDeleted('dc') ? 0 : 1) + (balances.customDebitCardsSummary || []).length;
             const dcTitle =
               totalDebitCount > 1
-                ? (isArabic ? `DC / بنكي (${totalDebitCount} كروت)` : `DC / Bank (${totalDebitCount} cards)`)
-                : (isArabic ? 'DC / حساب بنكي' : 'DC / Bank');
+                ? (isArabic ? `DC / بنكي 1 (${totalDebitCount} كروت)` : `DC / Bank 1 (${totalDebitCount} cards)`)
+                : (isArabic ? 'DC / حساب بنكي 1' : 'DC / Bank 1');
+            const dcAmt = `${formatAmount((isDeleted('dc') ? 0 : (balances.availDc || 0)) + (balances.customDebitTotalAvail || 0))} ${currency.symbol}`;
+            const dcSub = isArabic
+              ? `بدأنا بـ ${formatAmount((isDeleted('dc') ? 0 : (balances.startDc || 0)) + (balances.customDebitTotalStart || 0))}`
+              : `Start ${formatAmount((isDeleted('dc') ? 0 : (balances.startDc || 0)) + (balances.customDebitTotalStart || 0))}`;
             allTiles.push(
-              <View
+              <TouchableOpacity
                 key="tile_dc"
+                activeOpacity={0.8}
+                onPress={() =>
+                  setZoomedTile({
+                    title: dcTitle,
+                    amount: dcAmt,
+                    sub: dcSub,
+                    icon: 'credit-card',
+                    accentColor: isDarkMode ? themeColors.primary : '#B45309',
+                    bg: isDarkMode ? themeColors.surfaceSecondary : '#FFFBEB',
+                    border: isDarkMode ? themeColors.border : '#FDE68A',
+                    textColor: isDarkMode ? themeColors.textPrimary : '#78350F',
+                  })
+                }
                 style={[
                   styles.accountCard,
                   styles.beigeCard,
@@ -1045,8 +1166,7 @@ export const BalanceCard = ({
                   adjustsFontSizeToFit
                   minimumFontScale={0.75}
                 >
-                  {formatAmount((isDeleted('dc') ? 0 : (balances.availDc || 0)) + (balances.customDebitTotalAvail || 0))}{' '}
-                  {currency.symbol}
+                  {dcAmt}
                 </Text>
                 <Text
                   style={[
@@ -1059,16 +1179,17 @@ export const BalanceCard = ({
                   adjustsFontSizeToFit={true}
                   minimumFontScale={0.7}
                 >
-                  {isArabic
-                    ? `بدأنا بـ ${formatAmount((isDeleted('dc') ? 0 : (balances.startDc || 0)) + (balances.customDebitTotalStart || 0))}`
-                    : `Start ${formatAmount((isDeleted('dc') ? 0 : (balances.startDc || 0)) + (balances.customDebitTotalStart || 0))}`}
+                  {dcSub}
                 </Text>
-              </View>
+              </TouchableOpacity>
             );
           }
 
           // 3. Crédit Agricole CC Tile
           if (!isDeleted('cc_ca')) {
+            const caTitle = isArabic ? 'أجريكول (CC CA)' : 'Crédit Agricole';
+            const caAmt = `${formatAmount(balances.ccCaDebt)} ${currency.symbol}`;
+            const caSub = formatCardDueSub(balances.ccCaDueThisMonth, balances.ccCaDueNextMonth);
             allTiles.push(
               <TouchableOpacity
                 key="tile_cc_ca"
@@ -1080,7 +1201,19 @@ export const BalanceCard = ({
                   { flex: 1, minHeight: 72, justifyContent: 'space-between' },
                   isArabic && { alignItems: 'flex-end' },
                 ]}
-                onPress={() => onOpenPayCc && onOpenPayCc('cc_ca')}
+                onPress={() =>
+                  setZoomedTile({
+                    title: caTitle,
+                    amount: caAmt,
+                    sub: caSub,
+                    icon: 'credit-card-outline',
+                    accentColor: isDarkMode ? themeColors.primary : '#065F46',
+                    bg: isDarkMode ? themeColors.surface : '#ECFDF5',
+                    border: isDarkMode ? themeColors.border : '#6EE7B7',
+                    textColor: isDarkMode ? themeColors.textPrimary : '#064E3B',
+                    payCardId: 'cc_ca',
+                  })
+                }
                 activeOpacity={0.75}
               >
                 <View style={[styles.accountTop, isArabic && { flexDirection: 'row-reverse' }]}>
@@ -1096,7 +1229,7 @@ export const BalanceCard = ({
                     adjustsFontSizeToFit={true}
                     minimumFontScale={0.75}
                   >
-                    {isArabic ? 'أجريكول (CC CA)' : 'Crédit Agricole'}
+                    {caTitle}
                   </Text>
                   <View style={[styles.payBadgeRow, isArabic && { flexDirection: 'row-reverse' }]}>
                     <View
@@ -1121,7 +1254,7 @@ export const BalanceCard = ({
                   ]}
                   numberOfLines={1}
                 >
-                  {formatAmount(balances.ccCaDebt)} {currency.symbol}
+                  {caAmt}
                 </Text>
                 <Text
                   style={[
@@ -1134,7 +1267,7 @@ export const BalanceCard = ({
                   adjustsFontSizeToFit={true}
                   minimumFontScale={0.75}
                 >
-                  {formatCardDueSub(balances.ccCaDueThisMonth, balances.ccCaDueNextMonth)}
+                  {caSub}
                 </Text>
               </TouchableOpacity>
             );
@@ -1142,6 +1275,9 @@ export const BalanceCard = ({
 
           // 4. Arab Bank CC Tile
           if (!isDeleted('cc_ar')) {
+            const arTitle = isArabic ? 'العربي (CC AR)' : 'Arab Bank (CC)';
+            const arAmt = `${formatAmount(balances.ccArDebt)} ${currency.symbol}`;
+            const arSub = formatCardDueSub(balances.ccArDueThisMonth, balances.ccArDueNextMonth);
             allTiles.push(
               <TouchableOpacity
                 key="tile_cc_ar"
@@ -1153,7 +1289,19 @@ export const BalanceCard = ({
                   { flex: 1, minHeight: 72, justifyContent: 'space-between' },
                   isArabic && { alignItems: 'flex-end' },
                 ]}
-                onPress={() => onOpenPayCc && onOpenPayCc('cc_ar')}
+                onPress={() =>
+                  setZoomedTile({
+                    title: arTitle,
+                    amount: arAmt,
+                    sub: arSub,
+                    icon: 'credit-card-clock',
+                    accentColor: isDarkMode ? themeColors.primary : '#1E40AF',
+                    bg: isDarkMode ? themeColors.surface : '#EFF6FF',
+                    border: isDarkMode ? themeColors.border : '#93C5FD',
+                    textColor: isDarkMode ? themeColors.textPrimary : '#1E3A8A',
+                    payCardId: 'cc_ar',
+                  })
+                }
                 activeOpacity={0.75}
               >
                 <View style={[styles.accountTop, isArabic && { flexDirection: 'row-reverse' }]}>
@@ -1169,7 +1317,7 @@ export const BalanceCard = ({
                     adjustsFontSizeToFit={true}
                     minimumFontScale={0.75}
                   >
-                    {isArabic ? 'العربي (CC AR)' : 'Arab Bank (CC)'}
+                    {arTitle}
                   </Text>
                   <View style={[styles.payBadgeRow, isArabic && { flexDirection: 'row-reverse' }]}>
                     <View
@@ -1194,7 +1342,7 @@ export const BalanceCard = ({
                   ]}
                   numberOfLines={1}
                 >
-                  {formatAmount(balances.ccArDebt)} {currency.symbol}
+                  {arAmt}
                 </Text>
                 <Text
                   style={[
@@ -1207,7 +1355,7 @@ export const BalanceCard = ({
                   adjustsFontSizeToFit={true}
                   minimumFontScale={0.75}
                 >
-                  {formatCardDueSub(balances.ccArDueThisMonth, balances.ccArDueNextMonth)}
+                  {arSub}
                 </Text>
               </TouchableOpacity>
             );
@@ -1215,9 +1363,24 @@ export const BalanceCard = ({
 
           // 5. Custom Debit Cards (e.g. البنك الأهلي ميزة — exact 50% half-width tile!)
           (balances.customDebitCardsSummary || []).forEach((dCard) => {
+            const dAmt = `${formatAmount(dCard.avail)} ${currency.symbol}`;
+            const dSub = isArabic ? `بدأنا بـ ${formatAmount(dCard.startBal)}` : `Start ${formatAmount(dCard.startBal)}`;
             allTiles.push(
-              <View
+              <TouchableOpacity
                 key={dCard.id}
+                activeOpacity={0.8}
+                onPress={() =>
+                  setZoomedTile({
+                    title: dCard.bankName,
+                    amount: dAmt,
+                    sub: dSub,
+                    icon: 'credit-card-outline',
+                    accentColor: isDarkMode ? themeColors.primary : '#1E40AF',
+                    bg: isDarkMode ? themeColors.surface : '#EFF6FF',
+                    border: isDarkMode ? themeColors.border : '#93C5FD',
+                    textColor: isDarkMode ? themeColors.textPrimary : '#1E3A8A',
+                  })
+                }
                 style={[
                   styles.accountCard,
                   styles.blueArCard,
@@ -1238,17 +1401,19 @@ export const BalanceCard = ({
                   <MaterialCommunityIcons name="credit-card-outline" size={15} color={isDarkMode ? themeColors.primary : '#1E40AF'} />
                 </View>
                 <Text style={[styles.accountAmount, styles.blueArText, isDarkMode && { color: themeColors.primary }]} numberOfLines={1}>
-                  {formatAmount(dCard.avail)} {currency.symbol}
+                  {dAmt}
                 </Text>
                 <Text style={[styles.accountSub, styles.blueArSubText, isDarkMode && styles.darkBlueArSubText]} numberOfLines={1}>
-                  {isArabic ? `بدأنا بـ ${formatAmount(dCard.startBal)}` : `Start ${formatAmount(dCard.startBal)}`}
+                  {dSub}
                 </Text>
-              </View>
+              </TouchableOpacity>
             );
           });
 
           // 6. Custom Credit Cards (exact 50% half-width tiles!)
           (balances.customCreditCardsSummary || []).forEach((cCard) => {
+            const cAmt = `${formatAmount(cCard.totalDebt)} ${currency.symbol}`;
+            const cSub = formatCardDueSub(cCard.dueThisMonth, cCard.dueNextMonth);
             allTiles.push(
               <TouchableOpacity
                 key={cCard.id}
@@ -1259,7 +1424,19 @@ export const BalanceCard = ({
                   { flex: 1, minHeight: 72, justifyContent: 'space-between' },
                   isArabic && { alignItems: 'flex-end' },
                 ]}
-                onPress={() => onOpenPayCc && onOpenPayCc(cCard.id)}
+                onPress={() =>
+                  setZoomedTile({
+                    title: cCard.bankName,
+                    amount: cAmt,
+                    sub: cSub,
+                    icon: 'credit-card-clock-outline',
+                    accentColor: isDarkMode ? '#8ED6B3' : '#065F46',
+                    bg: isDarkMode ? themeColors.surface : '#ECFDF5',
+                    border: isDarkMode ? themeColors.border : '#6EE7B7',
+                    textColor: isDarkMode ? themeColors.textPrimary : '#064E3B',
+                    payCardId: cCard.id,
+                  })
+                }
                 activeOpacity={0.75}
               >
                 <View style={[styles.accountTop, isArabic && { flexDirection: 'row-reverse' }]}>
@@ -1279,10 +1456,10 @@ export const BalanceCard = ({
                   </View>
                 </View>
                 <Text style={[styles.accountAmount, styles.greenCaText, isDarkMode && styles.darkGreenCaText]} numberOfLines={1}>
-                  {formatAmount(cCard.totalDebt)} {currency.symbol}
+                  {cAmt}
                 </Text>
                 <Text style={[styles.accountSub, styles.greenCaSubText, isDarkMode && styles.darkGreenCaSubText]} numberOfLines={1}>
-                  {formatCardDueSub(cCard.dueThisMonth, cCard.dueNextMonth)}
+                  {cSub}
                 </Text>
               </TouchableOpacity>
             );
@@ -1359,45 +1536,6 @@ export const BalanceCard = ({
             </View>
           );
         })()}
-      </View>
-
-      {/* 4. Burn Rate & Insights Row */}
-      <View style={[styles.insightsRow, isDarkMode && { backgroundColor: themeColors.surfaceSecondary, borderColor: themeColors.border }, isArabic && { flexDirection: 'row-reverse' }]}>
-        <View style={styles.insightItem}>
-          <Text style={[styles.insightVal, { color: isDarkMode ? themeColors.expense : '#DC2626' }]}>
-            {formatAmount(balances.totalOutflow)}
-          </Text>
-          <Text style={[styles.insightLbl, isDarkMode && { color: themeColors.textSecondary }]} numberOfLines={1}>
-            {isArabic ? 'المنصرف' : 'Outflow'}
-          </Text>
-        </View>
-        <View style={[styles.insightDivider, isDarkMode && { backgroundColor: themeColors.border }]} />
-        <View style={styles.insightItem}>
-          <Text style={[styles.insightVal, isDarkMode && { color: themeColors.textPrimary }]}>
-            {formatAmount(balances.realTotalSpent)}
-          </Text>
-          <Text style={[styles.insightLbl, isDarkMode && { color: themeColors.textSecondary }]} numberOfLines={1}>
-            {isArabic ? 'الاستهلاك' : 'Direct'}
-          </Text>
-        </View>
-        <View style={[styles.insightDivider, isDarkMode && { backgroundColor: themeColors.border }]} />
-        <View style={styles.insightItem}>
-          <Text style={[styles.insightVal, isDarkMode && { color: themeColors.textPrimary }]}>
-            {formatAmount(balances.avgPerDay)}
-          </Text>
-          <Text style={[styles.insightLbl, isDarkMode && { color: themeColors.textSecondary }]} numberOfLines={1}>
-            {isArabic ? 'المتوسط' : 'Daily'}
-          </Text>
-        </View>
-        <View style={[styles.insightDivider, isDarkMode && { backgroundColor: themeColors.border }]} />
-        <View style={styles.insightItem}>
-          <Text style={[styles.insightVal, { color: isDarkMode ? themeColors.primary : '#059669' }]}>
-            {balances.daysMoneyLasts} {isArabic ? 'يوم' : 'd'}
-          </Text>
-          <Text style={[styles.insightLbl, isDarkMode && { color: themeColors.textSecondary }]} numberOfLines={1}>
-            {isArabic ? 'يكفي' : 'Lasts'}
-          </Text>
-        </View>
       </View>
 
       {/* 5. Action Buttons: Circular Add Expense + Secondary Actions */}

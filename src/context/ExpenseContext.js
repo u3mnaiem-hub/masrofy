@@ -67,6 +67,8 @@ export const INITIAL_ALERT_PREFS = {
   voiceAutoSaveEnabled: true,
   toolbarScrollLocked: false,
   dailyExpenseReminderEnabled: true,
+  sirenOn70PercentEnabled: true,
+  siren12hNotificationEnabled: true,
   toolbarColor: 'navy', // 'navy' | 'crimson' | 'teal' | 'charcoal' | 'brown' | 'purple'
   darkModeStyle: 'soft', // 'soft' | 'olive80s'
   themeGradientMode: 'none', // 'none' | 'diagonal' | 'diagonalReverse' | 'vertical'
@@ -2157,7 +2159,7 @@ export const ExpenseProvider = ({ children }) => {
     }
   };
 
-  // Auto-lock / exit to lock screen after 1 minute (60,000ms) in the background
+  // Auto-lock / exit to lock screen after 2 minutes (120,000ms) in the background
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
       const canLock = Boolean(appPin || (biometricEnabled && biometricHardwareAvailable));
@@ -2168,7 +2170,7 @@ export const ExpenseProvider = ({ children }) => {
         if (autoLockAfterMinute && canLock && !backgroundLockTimerRef.current) {
           backgroundLockTimerRef.current = setTimeout(() => {
             setIsAppUnlocked(false);
-          }, 60000);
+          }, 120000);
         }
       } else if (nextState === 'active') {
         if (backgroundLockTimerRef.current) {
@@ -2178,7 +2180,7 @@ export const ExpenseProvider = ({ children }) => {
         if (backgroundTimestampRef.current) {
           const elapsedMs = Date.now() - backgroundTimestampRef.current;
           backgroundTimestampRef.current = null;
-          if (autoLockAfterMinute && canLock && elapsedMs >= 60000) {
+          if (autoLockAfterMinute && canLock && elapsedMs >= 120000) {
             setIsAppUnlocked(false);
           }
         }
@@ -2305,7 +2307,7 @@ export const ExpenseProvider = ({ children }) => {
     checkDueCertificates();
   }, [isLoading, certificates.length]);
 
-  // Automatically request Android notification permissions & schedule monthly 20th-25th reminders + Daily 11:00 PM reminder
+  // Automatically request Android notification permissions & schedule monthly 20th-25th reminders + Daily 11:00 PM reminder + 12h 70% siren alert
   useEffect(() => {
     if (!isLoading) {
       syncMonthlyCreditCardNotifications(
@@ -2314,17 +2316,21 @@ export const ExpenseProvider = ({ children }) => {
         formatAmount,
         language === 'ar',
         alertPrefs.phoneNotificationsEnabled !== false,
-        alertPrefs.dailyExpenseReminderEnabled !== false
+        alertPrefs.dailyExpenseReminderEnabled !== false,
+        alertPrefs.siren12hNotificationEnabled !== false
       );
     }
   }, [
     isLoading,
     balances.totalCcDueThisMonth,
     balances.totalCcDueNextMonth,
+    balances.totalOutflow,
+    balances.totalStartedWith,
     language,
     currency.symbol,
     alertPrefs.phoneNotificationsEnabled,
     alertPrefs.dailyExpenseReminderEnabled,
+    alertPrefs.siren12hNotificationEnabled,
   ]);
 
   const triggerTestCreditCardNotification = async () => {

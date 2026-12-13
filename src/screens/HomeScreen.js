@@ -81,12 +81,14 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
   const [smartModalTab, setSmartModalTab] = useState('recurring');
   const [helpModalVisible, setHelpModalVisible] = useState(false);
   const [monthCardExpanded, setMonthCardExpanded] = useState(false);
+  const [recentTxExpanded, setRecentTxExpanded] = useState(false);
   const [homeViewTrigger, setHomeViewTrigger] = useState(0);
   const [voiceSnackbarText, setVoiceSnackbarText] = useState('');
   const snackbarTimerRef = useRef(null);
   const [headerTooltipText, setHeaderTooltipText] = useState('');
   const headerTooltipTimerRef = useRef(null);
   const hasShownStartupAlert = useRef(false);
+  const hasPlayed70SirenRef = useRef(false);
 
   // Open Masrofy's Smart Voice Assistant immediately when launched from U3m Alarm widget (masrofy://assistant or masrofy://voice)
   useEffect(() => {
@@ -163,6 +165,24 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
     };
   }, []);
 
+  // Play a 2-second siren alert on app startup if monthly expense consumption reaches >= 70%
+  useEffect(() => {
+    if (
+      !isLoading &&
+      !hasPlayed70SirenRef.current &&
+      alertPrefs?.sirenOn70PercentEnabled !== false
+    ) {
+      const totalBase = balances.totalStartedWith > 0 ? balances.totalStartedWith : 1;
+      const consumptionPct = ((balances.totalOutflow || 0) / totalBase) * 100;
+      if (consumptionPct >= 70) {
+        hasPlayed70SirenRef.current = true;
+        try {
+          NativeModules.VoiceInputModule?.playSirenAlert?.(2000);
+        } catch (_) {}
+      }
+    }
+  }, [isLoading, balances.totalOutflow, balances.totalStartedWith, alertPrefs?.sirenOn70PercentEnabled]);
+
   // Show startup Credit Card due-date reminder modal once data is loaded (only if startupAlertEnabled is true and NOT in voice assistant mode)
   useEffect(() => {
     if (
@@ -218,6 +238,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
 
   return (
     <SafeAreaView
+      edges={['top', 'left', 'right']}
       style={[
         styles.safeArea,
         { backgroundColor: themeColors.background },
@@ -765,7 +786,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
                             {formatAmount(balances.startDc)} {currency.symbol}
                           </Text>
                           <Text style={[styles.startItemLbl, isDarkMode && { color: themeColors.textSecondary }]}>
-                            {isArabic ? 'DC / حساب بنكي' : 'DC / Bank Account'}
+                            {isArabic ? 'DC / حساب بنكي 1' : 'DC / Bank Account 1'}
                           </Text>
                         </View>
 
@@ -843,47 +864,108 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
               {/* Top Spending Categories Visual Chart */}
               <TopSpendingChart onSeeAll={onNavigateToHistory} />
 
-              {/* Recent Transactions Section (Ordered Newest to Oldest from the Top) */}
-              <View style={[styles.sectionHeaderRow, isArabic && { flexDirection: 'row-reverse' }]}>
-                <Text style={[styles.sectionTitle, isDarkMode && { color: themeColors.textPrimary }]} numberOfLines={1}>
-                  {isArabic ? 'أحدث المعاملات (الأحدث أولاً)' : 'Recent Transactions'}
-                </Text>
-                <TouchableOpacity onPress={onNavigateToHistory} style={[styles.seeAllBadge, { backgroundColor: themeColors.primaryLight }]} activeOpacity={0.7}>
-                  <Text style={[styles.seeAllText, { color: isDarkMode ? themeColors.primary : themeColors.primaryDark }]}>
-                    {isArabic ? `عرض الكل (${monthTransactions.length})` : `View All (${monthTransactions.length})`}
-                  </Text>
+              {/* Recent Transactions Section (Collapsible Dropdown matching Month & Top-Spending Cards) */}
+              <View
+                style={[
+                  styles.startFundsCard,
+                  SHADOWS.small,
+                  { borderColor: isDarkMode ? themeColors.border : themeColors.primaryLight },
+                  isDarkMode && { backgroundColor: themeColors.surface },
+                  themeColors.isGradient && { experimental_backgroundImage: themeColors.cardGradientCss },
+                ]}
+              >
+                <TouchableOpacity
+                  style={[
+                    styles.startFundsHeader,
+                    { marginBottom: recentTxExpanded ? 12 : 0 },
+                    isArabic && { flexDirection: 'row-reverse' },
+                  ]}
+                  onPress={() => setRecentTxExpanded((prev) => !prev)}
+                  activeOpacity={0.75}
+                >
+                  <View style={{ flexDirection: isArabic ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
+                    <MaterialCommunityIcons
+                      name="receipt-text-outline"
+                      size={20}
+                      color={isDarkMode ? themeColors.primary : themeColors.primaryDark}
+                    />
+                    <Text style={[styles.startFundsTitle, { fontSize: 14.5, fontWeight: '800' }, isDarkMode && { color: themeColors.textPrimary }]} numberOfLines={1}>
+                      {isArabic ? 'أحدث المعاملات (الأحدث أولاً)' : 'Recent Transactions'}
+                    </Text>
+                    <View style={[styles.seeAllBadge, { backgroundColor: themeColors.primaryLight }]}>
+                      <Text style={[styles.seeAllText, { color: isDarkMode ? themeColors.primary : themeColors.primaryDark }]}>
+                        {monthTransactions.length}
+                      </Text>
+                    </View>
+                  </View>
+                  <View
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: 14,
+                      backgroundColor: isDarkMode ? themeColors.surfaceSecondary : themeColors.primaryUltraLight,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderWidth: 1,
+                      borderColor: isDarkMode ? themeColors.border : themeColors.primaryLight,
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name={recentTxExpanded ? 'chevron-up' : 'chevron-down'}
+                      size={20}
+                      color={isDarkMode ? themeColors.primary : themeColors.primaryDark}
+                    />
+                  </View>
                 </TouchableOpacity>
+
+                {recentTxExpanded && (
+                  <View
+                    style={{
+                      paddingTop: 10,
+                      borderTopWidth: 1,
+                      borderTopColor: isDarkMode ? themeColors.border : themeColors.borderLight,
+                    }}
+                  >
+                    <View style={[{ flexDirection: isArabic ? 'row-reverse' : 'row', justifyContent: 'flex-end', marginBottom: 8 }]}>
+                      <TouchableOpacity onPress={onNavigateToHistory} style={[styles.seeAllBadge, { backgroundColor: themeColors.primaryLight }]} activeOpacity={0.7}>
+                        <Text style={[styles.seeAllText, { color: isDarkMode ? themeColors.primary : themeColors.primaryDark }]}>
+                          {isArabic ? `عرض الكل (${monthTransactions.length})` : `View All (${monthTransactions.length})`}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {recentTransactions.length > 0 ? (
+                      recentTransactions.map((tx) => (
+                        <TransactionItem
+                          key={tx.id}
+                          item={tx}
+                          onEdit={(selectedTx) => {
+                            setEditingTransaction(selectedTx);
+                            setModalType(selectedTx.type || 'expense');
+                            setModalVisible(true);
+                          }}
+                        />
+                      ))
+                    ) : (
+                      <View style={styles.emptyContainer}>
+                        <MaterialCommunityIcons
+                          name="receipt-text-outline"
+                          size={48}
+                          color={COLORS.textMuted}
+                        />
+                        <Text style={styles.emptyTitle}>
+                          {isArabic ? 'لا توجد معاملات مسجلة في هذا الشهر' : 'No Transactions in This Month'}
+                        </Text>
+                        <Text style={styles.emptySub}>
+                          {isArabic ? 'اضغط على "تسجيل مصروف" لإضافة أول معاملة' : 'Tap "Add Expense" to log your first transaction'}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                )}
               </View>
 
-              {recentTransactions.length > 0 ? (
-                recentTransactions.map((tx) => (
-                  <TransactionItem
-                    key={tx.id}
-                    item={tx}
-                    onEdit={(selectedTx) => {
-                      setEditingTransaction(selectedTx);
-                      setModalType(selectedTx.type || 'expense');
-                      setModalVisible(true);
-                    }}
-                  />
-                ))
-              ) : (
-                <View style={styles.emptyContainer}>
-                  <MaterialCommunityIcons
-                    name="receipt-text-outline"
-                    size={48}
-                    color={COLORS.textMuted}
-                  />
-                  <Text style={styles.emptyTitle}>
-                    {isArabic ? 'لا توجد معاملات مسجلة في هذا الشهر' : 'No Transactions in This Month'}
-                  </Text>
-                  <Text style={styles.emptySub}>
-                    {isArabic ? 'اضغط على "تسجيل مصروف" لإضافة أول معاملة' : 'Tap "Add Expense" to log your first transaction'}
-                  </Text>
-                </View>
-              )}
-
-              <View style={{ height: 40 }} />
+              <View style={{ height: 10 }} />
             </View>
         </ScrollView>
 
@@ -1050,20 +1132,20 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
                   </View>
                 )}
 
-                {/* Due Next Month (before 25th of Next Month - Grace Period) */}
+                {/* Due Next Month (before 25th of Next Month - Grace Period — same Crimson + White style) */}
                 {balances.totalCcDueNextMonth > 0 && (
-                  <View style={styles.reminderSectionNext}>
-                    <Text style={[styles.reminderSectionTitleNext, isArabic && { textAlign: 'right' }]}>
+                  <View style={styles.reminderSectionUrgent}>
+                    <Text style={[styles.reminderSectionTitleUrgent, isArabic && { textAlign: 'right' }]}>
                       {isArabic
                         ? `مستحق قبل ${balances.nextMonthDueDate} (فترة سماح)`
                         : `Due before ${balances.nextMonthDueDate} (Grace Period)`}
                     </Text>
 
                     <View style={[styles.reminderAmountRow, isArabic && { flexDirection: 'row-reverse' }]}>
-                      <Text style={styles.reminderMainAmountNext}>
+                      <Text style={styles.reminderMainAmountUrgent}>
                         {formatAmount(balances.totalCcDueNextMonth)} {currency.symbol}
                       </Text>
-                      <Text style={styles.reminderDaysBadgeNext}>
+                      <Text style={styles.reminderDaysBadgeUrgent}>
                         {isArabic
                           ? `باقي ${balances.daysUntilNextDue} يوم ⏳`
                           : `${balances.daysUntilNextDue} days left ⏳`}
@@ -1071,14 +1153,14 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
                     </View>
 
                     {balances.ccCaDueNextMonth > 0 && (
-                      <Text style={[styles.reminderDetailText, isArabic && { textAlign: 'right' }]}>
+                      <Text style={[styles.reminderDetailTextUrgent, isArabic && { textAlign: 'right' }]}>
                         {isArabic
                           ? `• كريدي أجريكول (CC CA): ${formatAmount(balances.ccCaDueNextMonth)} ${currency.symbol}`
                           : `• Crédit Agricole (CC CA): ${formatAmount(balances.ccCaDueNextMonth)} ${currency.symbol}`}
                       </Text>
                     )}
                     {balances.ccArDueNextMonth > 0 && (
-                      <Text style={[styles.reminderDetailText, isArabic && { textAlign: 'right' }]}>
+                      <Text style={[styles.reminderDetailTextUrgent, isArabic && { textAlign: 'right' }]}>
                         {isArabic
                           ? `• البنك العربي (CC AR): ${formatAmount(balances.ccArDueNextMonth)} ${currency.symbol}`
                           : `• Arab Bank (CC AR): ${formatAmount(balances.ccArDueNextMonth)} ${currency.symbol}`}
@@ -1087,7 +1169,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
                     {(balances.customCreditCardsSummary || [])
                       .filter((c) => c.dueNextMonth > 0)
                       .map((c) => (
-                        <Text key={c.id} style={[styles.reminderDetailText, isArabic && { textAlign: 'right' }]}>
+                        <Text key={c.id} style={[styles.reminderDetailTextUrgent, isArabic && { textAlign: 'right' }]}>
                           • {c.bankName} (CC): {formatAmount(c.dueNextMonth)} {currency.symbol}
                         </Text>
                       ))}
@@ -1227,7 +1309,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
 const styles = StyleSheet.create({
   floatingVoiceFab: {
     position: 'absolute',
-    bottom: 18,
+    bottom: 12,
     width: 60,
     height: 60,
     borderRadius: 30,
