@@ -164,6 +164,7 @@ export const HistoryScreen = () => {
 
   return (
     <SafeAreaView
+      edges={['top', 'left', 'right']}
       style={[
         styles.safeArea,
         { backgroundColor: themeColors.background },
@@ -775,12 +776,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   listContent: {
-    paddingBottom: 30,
+    paddingBottom: 6,
   },
   archiveContent: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 30,
+    paddingBottom: 6,
   },
   archiveIntroCard: {
     backgroundColor: '#EFF6FF',

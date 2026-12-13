@@ -965,6 +965,81 @@ export const BalanceCard = ({
         </ScrollView>
       )}
 
+
+
+      {/* 5. Action Buttons: Circular Add Expense + Secondary Actions */}
+      <View style={[styles.actionButtonsContainer, isArabic && { flexDirection: 'row-reverse' }]}>
+        {/* Circular Add Expense Button */}
+        <TouchableOpacity
+          style={[
+            styles.circularExpenseBtn,
+            SHADOWS.medium,
+            isDarkMode && { backgroundColor: themeColors.expense, borderColor: 'rgba(255, 92, 101, 0.45)' },
+          ]}
+          onPress={onOpenAddExpense}
+          activeOpacity={0.85}
+        >
+          <MaterialCommunityIcons name="minus-circle-outline" size={24} color={COLORS.textWhite} />
+          <Text style={styles.circularExpenseBtnText} numberOfLines={2}>
+            {isArabic ? 'تسجيل\nمصروف' : 'Add\nExpense'}
+          </Text>
+        </TouchableOpacity>
+
+        {/* Secondary Action Buttons */}
+        <View style={styles.secondaryActionsCol}>
+          <View style={[styles.actionButtonsRow, isArabic && { flexDirection: 'row-reverse' }]}>
+            <TouchableOpacity
+              style={[
+                styles.actionBtn,
+                SHADOWS.small,
+                styles.payCcActionBtn,
+                isDarkMode
+                  ? { backgroundColor: themeColors.surfaceSecondary, borderWidth: 1, borderColor: themeColors.border }
+                  : { backgroundColor: themeColors.primaryDark },
+                isArabic && { flexDirection: 'row-reverse' },
+              ]}
+              onPress={() => onOpenPayCc && onOpenPayCc('cc_ar')}
+              activeOpacity={0.8}
+            >
+              <MaterialCommunityIcons name="credit-card-check" size={15} color={isDarkMode ? themeColors.primary : COLORS.textWhite} />
+              <Text style={[styles.actionBtnText, isDarkMode && { color: themeColors.textPrimary }]}>{isArabic ? 'سداد كارت 💳' : 'Pay Card 💳'}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.actionBtn,
+                SHADOWS.small,
+                styles.incomeActionBtn,
+                isDarkMode
+                  ? { backgroundColor: themeColors.primary, ...NEON_GLOW.soft }
+                  : { backgroundColor: themeColors.primary },
+                isArabic && { flexDirection: 'row-reverse' },
+              ]}
+              onPress={onOpenAddIncome}
+              activeOpacity={0.8}
+            >
+              <MaterialCommunityIcons name="plus-circle-outline" size={15} color={isDarkMode ? '#050505' : COLORS.textWhite} />
+              <Text style={[styles.actionBtnText, isDarkMode && { color: '#050505', fontWeight: '900' }]}>
+                {isArabic ? 'وارد / تحويل' : 'Income / Trns'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {onOpenExcelSheet && (
+            <TouchableOpacity
+              style={[styles.actionBtn, SHADOWS.small, styles.excelActionBtn, { marginTop: 6, backgroundColor: themeColors.primaryLight, borderColor: themeColors.primary }, isArabic && { flexDirection: 'row-reverse' }]}
+              onPress={onOpenExcelSheet}
+              activeOpacity={0.8}
+            >
+              <MaterialCommunityIcons name="file-excel-box" size={16} color={isDarkMode ? themeColors.primary : themeColors.primaryDark} />
+              <Text style={[styles.actionBtnText, { color: isDarkMode ? themeColors.primary : themeColors.primaryDark, fontWeight: '800' }]}>
+                {isArabic ? 'شيت إكسيل 📊' : 'Excel Sheet 📊'}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
       {/* Collapsible Text Rectangles Dropdown: "تفاصيل الكاش والبطاقات" (Title only until tapped, 2-per-row symmetrical grid) */}
       <View
         style={[
@@ -975,7 +1050,8 @@ export const BalanceCard = ({
             backgroundColor: isDarkMode ? themeColors.surfaceSecondary : '#F8FAFC',
             paddingHorizontal: 11,
             paddingVertical: 10,
-            marginBottom: 10,
+            marginTop: 12,
+            marginBottom: 0,
             width: '100%',
           },
           themeColors.isGradient && !isDarkMode && { experimental_backgroundImage: themeColors.cardGradientCss },
@@ -1536,79 +1612,6 @@ export const BalanceCard = ({
             </View>
           );
         })()}
-      </View>
-
-      {/* 5. Action Buttons: Circular Add Expense + Secondary Actions */}
-      <View style={[styles.actionButtonsContainer, isArabic && { flexDirection: 'row-reverse' }]}>
-        {/* Circular Add Expense Button */}
-        <TouchableOpacity
-          style={[
-            styles.circularExpenseBtn,
-            SHADOWS.medium,
-            isDarkMode && { backgroundColor: themeColors.expense, borderColor: 'rgba(255, 92, 101, 0.45)' },
-          ]}
-          onPress={onOpenAddExpense}
-          activeOpacity={0.85}
-        >
-          <MaterialCommunityIcons name="minus-circle-outline" size={24} color={COLORS.textWhite} />
-          <Text style={styles.circularExpenseBtnText} numberOfLines={2}>
-            {isArabic ? 'تسجيل\nمصروف' : 'Add\nExpense'}
-          </Text>
-        </TouchableOpacity>
-
-        {/* Secondary Action Buttons */}
-        <View style={styles.secondaryActionsCol}>
-          <View style={[styles.actionButtonsRow, isArabic && { flexDirection: 'row-reverse' }]}>
-            <TouchableOpacity
-              style={[
-                styles.actionBtn,
-                SHADOWS.small,
-                styles.payCcActionBtn,
-                isDarkMode
-                  ? { backgroundColor: themeColors.surfaceSecondary, borderWidth: 1, borderColor: themeColors.border }
-                  : { backgroundColor: themeColors.primaryDark },
-                isArabic && { flexDirection: 'row-reverse' },
-              ]}
-              onPress={() => onOpenPayCc && onOpenPayCc('cc_ar')}
-              activeOpacity={0.8}
-            >
-              <MaterialCommunityIcons name="credit-card-check" size={15} color={isDarkMode ? themeColors.primary : COLORS.textWhite} />
-              <Text style={[styles.actionBtnText, isDarkMode && { color: themeColors.textPrimary }]}>{isArabic ? 'سداد كارت 💳' : 'Pay Card 💳'}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.actionBtn,
-                SHADOWS.small,
-                styles.incomeActionBtn,
-                isDarkMode
-                  ? { backgroundColor: themeColors.primary, ...NEON_GLOW.soft }
-                  : { backgroundColor: themeColors.primary },
-                isArabic && { flexDirection: 'row-reverse' },
-              ]}
-              onPress={onOpenAddIncome}
-              activeOpacity={0.8}
-            >
-              <MaterialCommunityIcons name="plus-circle-outline" size={15} color={isDarkMode ? '#050505' : COLORS.textWhite} />
-              <Text style={[styles.actionBtnText, isDarkMode && { color: '#050505', fontWeight: '900' }]}>
-                {isArabic ? 'وارد / تحويل' : 'Income / Trns'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {onOpenExcelSheet && (
-            <TouchableOpacity
-              style={[styles.actionBtn, SHADOWS.small, styles.excelActionBtn, { marginTop: 6, backgroundColor: themeColors.primaryLight, borderColor: themeColors.primary }, isArabic && { flexDirection: 'row-reverse' }]}
-              onPress={onOpenExcelSheet}
-              activeOpacity={0.8}
-            >
-              <MaterialCommunityIcons name="file-excel-box" size={16} color={isDarkMode ? themeColors.primary : themeColors.primaryDark} />
-              <Text style={[styles.actionBtnText, { color: isDarkMode ? themeColors.primary : themeColors.primaryDark, fontWeight: '800' }]}>
-                {isArabic ? 'شيت إكسيل 📊' : 'Excel Sheet 📊'}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
       </View>
     </View>
   );

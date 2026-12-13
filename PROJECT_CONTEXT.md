@@ -1,0 +1,57 @@
+# PROJECT_CONTEXT.md — Masrofy (مصروفي)
+
+> Single source of truth for `d:\Downloads\antigravity\masrofy` (`com.masrofy.app`, v2.4.6). Read this first; update after every change.
+
+## 1. Overview
+- **What it does:** 100% offline personal expense, cash/bank account, credit-card billing cycle, certificate/deposit yield, and Egyptian Arabic voice finance tracker.
+- **Target user:** Bilingual Arabic (default, Egyptian Arabic) / English user managing salary cycles, cash, Bank 1 (`dc`), custom debit/credit cards (e.g. Meeza), Arab Bank (`cc_ar`), and Crédit Agricole (`cc_ca`).
+
+## 2. Tech Stack
+- **Framework & Runtime:** Expo `~58.0.23`, React `19.3.0`, React Native `0.88.1` (New Architecture / Fabric enabled), Android package `com.masrofy.app`.
+- **Storage & Native:** `@react-native-async-storage/async-storage` `2.2.0` (100% local, no Firebase/cloud DB); custom Kotlin module `VoiceInputModule.kt` (`SpeechRecognizer`, Samsung/Google/Default `TextToSpeech`, `AudioTrack` 2s siren, `BiometricPrompt`, `KeyguardManager`, camera capture, `finishAndRemoveTask`).
+- **Libraries:** `expo-notifications`, `expo-speech`, `expo-file-system`, `expo-sharing`, `expo-document-picker`, `@expo/vector-icons`, `react-native-safe-area-context`, `xlsx`.
+
+## 3. Project Structure
+- `App.js`: Root entry, splash screen, biometric/PIN lock gate, deep-link handler (`masrofy://assistant`, `masrofy://voice`), bottom 4-tab navigation.
+- `app.json` / `package.json`: Expo config, Android permissions, dependencies.
+- `android/app/src/main/java/com/masrofy/app/VoiceInputModule.kt`: Native 1-shot/continuous speech recognition, Samsung/Google/Default TTS, 2s PCM siren (`playSirenAlert`), biometrics, camera, task close.
+- `src/context/ExpenseContext.js`: Global state, accounting/CC billing engine, 2-min (`120000ms`) background auto-lock, certificate auto-yield, notification sync.
+- `src/constants/theme.js`: 24 solid & gradient light/dark palettes ported from `U3m Alarm` (`COLOR_PALETTES`, `GRADIENT_MODES`, `getThemeColors`).
+- `src/constants/categories.js` & `currencies.js`: Expense/income categories and payment methods (`dc` = `حساب بنكي 1`).
+- `src/screens/HomeScreen.js`: Main dashboard, collapsible Month/Recent-Tx cards, crimson CC startup reminder, 70% startup siren, floating Voice FAB.
+- `src/screens/InsightsScreen.js`: Analytics, daily spending breakdown (includes `cc_pyd` settlements), burn rate, days remaining.
+- `src/screens/HistoryScreen.js`: Full searchable/editable transaction history & archived months viewer.
+- `src/screens/SettingsScreen.js`: 4 collapsible categories, standalone Socks Drawer image card (`assets/socks-drawer.jpg`), 24 themes & gradient picker, 70% siren/12h alert toggles, security/backup.
+- `src/components/BalanceCard.js`: Gross available, card debts, consumption badge, collapsible «تفاصيل الكاش والبطاقات» 2-col grid with 2x tap-to-zoom modal.
+- `src/components/VoiceQueryModal.js`: Conversational voice assistant with pinned top answer card, `1.25x` TTS, and `"سجل المصاريف دي"` handoff.
+- `src/components/AddTransactionModal.js`: Expense / CC payment (`cc_pyd` with dynamic `25/MM` due date) / Income / Transfer entry + voice dictation.
+- `src/components/TopSpendingChart.js`, `TransactionItem.js`, `SetBudgetModal.js`, `RolloverModal.js`, `ManageBanksModal.js`, `ManageCategoriesModal.js`, `CategoryBudgetsModal.js`, `CertificatesModal.js`, `ExcelSheetEntryModal.js`, `SmartFeaturesModal.js`, `HelpAndFeaturesModal.js`: Supporting modals and charts.
+- `src/utils/smartFinancialQuery.js`: Offline Egyptian Arabic/English NLP query engine (`stripDatesForSpeech`, `مش فاهم ؟ عيد السؤال` fallback).
+- `src/utils/voiceAssistant.js` & `smartVoiceFlow.js`: Native speech/TTS wrapper (`rate = 1.25`) and multi-slot spoken expense parser.
+- `src/utils/notificationHelper.js`, `backupHelper.js`, `excelHelper.js`, `biometricHelper.js`: Notifications (20th–25th CC, 11 PM daily, 12h 70% siren), JSON backup, `.xlsx` export, biometrics.
+- `__tests__/smartFinancialQuery.test.mjs`: Node unit tests (`node --test`).
+- `.github/workflows/build-apk.yml`: GitHub Actions Cloud Release APK workflow.
+
+## 4. Screens & Features Status
+- **Home (`HomeScreen`, `BalanceCard`, `TopSpendingChart`):** Working — collapsible Month/Cash&Cards/TopSpending/RecentTx cards, 2x tile zoom modal, crimson CC reminder, 70% 2s siren, reduced footer gap.
+- **Voice Assistant (`VoiceQueryModal`, `VoiceInputModule.kt`):** Working — `1.25x` native Samsung/Google/Default TTS, no numeric dates in speech, pinned top answer card, `masrofy://assistant` widget deep-link.
+- **Add/Edit & CC Payment (`AddTransactionModal`):** Working — dynamic current-month `25/MM` due label, voice dictation, receipt photo.
+- **Insights / History / Settings:** Working — 24 `U3m Alarm` themes + diagonal/vertical gradients, standalone Socks Drawer image card, 2-min background auto-lock, 70% siren & 12h alert switches.
+
+## 5. Design Decisions & Special Setup
+- **Hardware Rule (NO LOCAL BUILDS):** Never run `gradlew` or local builds; all APKs build on GitHub Actions Cloud (`.github/workflows/build-apk.yml`). Do not auto-download artifacts unless asked.
+- **Fabric CSS Gradients:** Uses React Native `0.88.1` `experimental_backgroundImage: 'linear-gradient(...)'` (no third-party gradient dependency).
+- **Widget Integration:** `galarm_enhanced` widget launches `masrofy://assistant` (with `masrofy://voice` fallback).
+- **Local Verification Commands:**
+  - `node --test __tests__/smartFinancialQuery.test.mjs`
+  - `node -e "const fs=require('fs'),p=require('@babel/parser'); ..."`
+
+## 6. Changelog
+- **2026-12-13 (local):** Moved «تفاصيل الكاش والبطاقات» below Add Expense / above Month Data (`BalanceCard.js`), moved taller (`240px`) Socks Drawer card to bottom of `SettingsScreen.js`, and minimized bottom safe-area/padding margins on `InsightsScreen.js`, `HistoryScreen.js`, and `SettingsScreen.js`.
+- **2026-12-13 (`18a32a1`):** Collapsible recent txs, removed Home insights row, 2x Cash/Cards tile zoom, crimson CC reminder, 2-min lock, 24 U3m Alarm themes, `حساب بنكي 1`, dynamic `25/MM` CC due, 70% 2s siren + 12h alert, `1.25x` speech without numeric dates, standalone Socks Drawer image card, updated Help modal (`VoiceInputModule.kt`, `HomeScreen.js`, `BalanceCard.js`, `SettingsScreen.js`, `theme.js`, `ExpenseContext.js`, `notificationHelper.js`, `smartFinancialQuery.js`, `voiceAssistant.js`, `AddTransactionModal.js`, `HelpAndFeaturesModal.js`, `assets/socks-drawer.jpg`).
+- **2026-12-08 (`8449c8d`):** Added native Samsung/Google/Default TTS, pinned answer card at top of `VoiceQueryModal`, expanded Egyptian Arabic question bank, shortened unknown fallback to `مش فاهم ؟ عيد السؤال` (`VoiceInputModule.kt`, `VoiceQueryModal.js`, `voiceAssistant.js`, `smartFinancialQuery.js`, `HomeScreen.js`, `App.js`).
+- **2026-12-08 (`8815f9f`):** Collapsible Cash & Cards grid with `+ أضف كارت جديد`, cycle date stacked vertically, `cc_pyd` included in daily/today/yesterday totals, floating Voice FAB (`BalanceCard.js`, `ExpenseContext.js`, `InsightsScreen.js`, `HomeScreen.js`, `VoiceQueryModal.js`, `App.js`).
+
+## 7. Known Issues & Remaining Work
+- `masrofy` local root has untracked/deleted legacy artifact files (`Masrofy-Release-APK.zip`, `masrofy.apk.old`, `WhatsApp Image...`) — keep unstaged on commits.
+- Cloud build `49141335013` for commit `18a32a1` is running on GitHub Actions; verify APK on device once downloaded.

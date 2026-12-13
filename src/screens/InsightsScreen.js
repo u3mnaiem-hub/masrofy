@@ -204,6 +204,7 @@ export const InsightsScreen = () => {
 
   return (
     <SafeAreaView
+      edges={['top', 'left', 'right']}
       style={[
         styles.safeArea,
         { backgroundColor: themeColors.background },
@@ -869,7 +870,7 @@ export const InsightsScreen = () => {
           )}
         </View>
 
-        <View style={{ height: 40 }} />
+        <View style={{ height: 6 }} />
           </View>
         </ScrollView>
       </ScrollView>
@@ -904,7 +905,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   scrollContent: {
-    padding: 20,
+    padding: 16,
+    paddingBottom: 6,
     gap: 16,
   },
   kpiContainer: {
