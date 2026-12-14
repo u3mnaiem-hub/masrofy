@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
-const GLASS_FRAME_HERO = require('../../assets/gemini-crystal-glass-v7.png');
+const GLASS_FRAME_HERO = require('../../assets/gemini-crystal-glass-v8.png');
 
 /**
  * Clean LinearGradient transparent glass card (used for Insights 5 floating cards).

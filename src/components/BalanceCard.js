@@ -15,6 +15,7 @@ import {
 
 const MEEZA_CARD_IMAGE = require('../../assets/meeza-card.jpg');
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, SHADOWS, NEON_GLOW } from '../constants/theme';
 import { useExpense } from '../context/ExpenseContext';
 import { HeroGlassCard } from './CrystalGlassCard';
@@ -490,6 +491,15 @@ export const BalanceCard = ({
             isCriticalConsumption && { opacity: blinkAnim },
           ]}
         >
+          {/* Subtle inner shadow inside the percentage badge */}
+          <LinearGradient
+            colors={['rgba(0, 0, 0, 0.22)', 'rgba(0, 0, 0, 0.0)', 'rgba(0, 0, 0, 0.16)']}
+            locations={[0, 0.35, 1]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
           <MaterialCommunityIcons
             name="chart-pie"
             size={17}
@@ -1802,6 +1812,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 7,
     minWidth: 78,
+    overflow: 'hidden',
+    position: 'relative',
+    boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.16), inset 0px 2px 6px rgba(0, 0, 0, 0.22)',
   },
   consumptionPercentText: {
     fontSize: 15,
