@@ -47,6 +47,7 @@
   - `node -e "const fs=require('fs'),p=require('@babel/parser'); ..."`
 
 ## 6. Changelog
+- **2026-12-14 (local):** Expanded `smartVoiceFlow.js` Egyptian Arabic vocabulary across all categories (including `نيفين`/`NVN`, `ملابس`/`فسحة` -> `misc`, `أدوية`/`علاج`/`دكتور`/`أشعة`/`تحاليل` -> `mdsn`, `بنزين`/`أوبر`/`تاكسي`/`مواصلات` -> `trns`, `خضروات`/`بطيخ`/`فراولة`/`جبنة`/`أوردر`/`السلطان أيوب` -> `food`).
 - **2026-12-14 (local):** Switched `AddTransactionModal.js` follow-up slot answers (`awaitingSlot`) to instant `startSingleShotVoiceListening` with `12s` TTS fallback delay so first voice reply is accepted immediately, and expanded `smartVoiceFlow.js` Egyptian Arabic vocabulary (fuel, fruits, groceries, maintenance, bills, medical, personal).
 - **2026-12-14 (local):** Fixed single-shot `SpeechRecognizer` retry & `"ar-EG" -> "ar"` fallback in `VoiceInputModule.kt`, added `90ms` audio-focus release delay before starting mic and surfaced real speech/mic errors instead of generic `"مش فاهم"` in `VoiceQueryModal.js`.
 - **2026-12-14 (local):** Refined `HeroGlassCard` (`assets/gemini-crystal-glass-v8.png`, +25% rim, smaller/softer top-left reflection triangle, seamless top inner shadow) and added subtle inner shadow to `consumptionBox` in `BalanceCard.js` (`minHeight: 204`, wider margin, larger `26px` balances, dynamic badge glow); made `InsightsScreen.js` KPI numbers bolder (`23px`/`18.5px`, `900`).
