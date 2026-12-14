@@ -228,7 +228,7 @@ const CATEGORY_SYNONYMS_BY_ID = {
     'ادوات', 'مستلزمات', 'ورق', 'مكتبه', 'منظفات', 'صابون', 'شامبو',
     'misc', 'miscellaneous', 'other', 'shopping',
   ],
-  nvn: ['nvn', 'ان في ان'],
+  nvn: ['nvn', 'ان في ان', 'نيفين', 'نيفو', 'نڤين', 'نيڤين'],
 };
 
 const STOP_TOKENS = new Set([
