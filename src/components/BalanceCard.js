@@ -17,6 +17,7 @@ const MEEZA_CARD_IMAGE = require('../../assets/meeza-card.jpg');
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SHADOWS, NEON_GLOW } from '../constants/theme';
 import { useExpense } from '../context/ExpenseContext';
+import { HeroGlassCard } from './CrystalGlassCard';
 import {
   BUDGET_BLINK_THRESHOLD_PERCENT,
   BUDGET_BLINK_DURATION_MS,
@@ -306,15 +307,7 @@ export const BalanceCard = ({
   }, [isDebtHigh, reduceMotionEnabled, foregroundCycle, debtBlinkAnim]);
 
   return (
-    <View
-      style={[
-        styles.card,
-        SHADOWS.medium,
-        { borderColor: isDarkMode ? themeColors.border : themeColors.primaryLight, borderWidth: isDarkMode ? 1 : 1.5 },
-        isDarkMode && { backgroundColor: themeColors.surface },
-        themeColors.isGradient && { experimental_backgroundImage: themeColors.cardGradientCss },
-      ]}
-    >
+    <View style={{ width: '100%' }}>
       {/* Enlarged Tile Zoom Preview Modal (2x readable card on tap, tap anywhere outside to dismiss) */}
       <Modal
         visible={Boolean(zoomedTile)}
@@ -400,19 +393,44 @@ export const BalanceCard = ({
         </TouchableWithoutFeedback>
       </Modal>
 
-      {/* 1. TOP SPOTLIGHT: صافي الرصيد المتواجد + ديون الكروت + النسبة المئوية */}
-      <View
-        style={[
-          styles.netContainer,
-          isDarkMode && {
-            backgroundColor: '#10241C',
-            borderColor: themeColors.border,
-            borderWidth: 1.2,
-            ...NEON_GLOW.subtle,
-          },
-          isArabic ? { flexDirection: 'row-reverse' } : { flexDirection: 'row' },
-        ]}
-      >
+      {/* 1. TOP SPOTLIGHT: Exact Gemini 3D crystal glass lens — wider/taller with dynamic badge reflection */}
+      {(() => {
+        const hexToRgba = (hex, alpha) => {
+          const clean = String(hex || '').replace('#', '');
+          if (clean.length === 6) {
+            const r = parseInt(clean.slice(0, 2), 16);
+            const g = parseInt(clean.slice(2, 4), 16);
+            const b = parseInt(clean.slice(4, 6), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+          }
+          return `rgba(6, 95, 70, ${alpha})`;
+        };
+        const liveBadgeHex = isDarkMode
+          ? isHighConsumption
+            ? themeColors.expense
+            : themeColors.primary
+          : isCriticalConsumption
+          ? '#B91C1C'
+          : isHighConsumption
+          ? '#DC2626'
+          : themeColors.primaryDark;
+        return (
+          <HeroGlassCard
+            style={{ marginHorizontal: -6, marginBottom: 8 }}
+            badgeSide={isArabic ? 'left' : 'right'}
+            badgeGlowColor={hexToRgba(liveBadgeHex, 0.17)}
+            badgeGlowEdgeColor={hexToRgba(liveBadgeHex, 0.08)}
+            contentStyle={[
+              {
+                alignItems: 'center',
+                gap: 12,
+                minHeight: 204,
+                paddingLeft: isArabic ? 28 : 38,
+                paddingRight: isArabic ? 38 : 28,
+              },
+              isArabic ? { flexDirection: 'row-reverse' } : { flexDirection: 'row' },
+            ]}
+          >
         {/* Right column in Arabic: صافي الرصيد المتواجد + ديون الكروت */}
         <View style={[styles.netBalancesCol, isArabic ? { alignItems: 'flex-end' } : { alignItems: 'flex-start' }]}>
           {/* Top Balance: صافي الرصيد المتواجد */}
@@ -495,8 +513,20 @@ export const BalanceCard = ({
             {isArabic ? 'نسبة الاستهلاك\nالشهري' : 'Monthly\nConsumption'}
           </Text>
         </Animated.View>
-      </View>
+          </HeroGlassCard>
+        );
+      })()}
 
+      {/* Main White Card starts right above المبلغ المنصرف وإجمالي البداية */}
+      <View
+        style={[
+          styles.card,
+          SHADOWS.medium,
+          { borderColor: isDarkMode ? themeColors.border : themeColors.primaryLight, borderWidth: isDarkMode ? 1 : 1.5 },
+          isDarkMode && { backgroundColor: themeColors.surface },
+          themeColors.isGradient && { experimental_backgroundImage: themeColors.cardGradientCss },
+        ]}
+      >
       {/* 2. SECTION 2: المبلغ المنصرف (بالأحمر) وجنبه إجمالي البداية (بلون الثيم بنفس الحجم والفونت) */}
       <View style={[styles.spentHeaderContainer, isArabic && { flexDirection: 'row-reverse' }]}>
         {/* المبلغ المنصرف */}
@@ -1178,13 +1208,13 @@ export const BalanceCard = ({
             </TouchableOpacity>
           );
 
-          // 2. DC / Bank Account 1 Tile
+          // 2. DC / Bank Account Tile
           if (!isDeleted('dc') || (balances.customDebitCardsSummary || []).length > 0) {
             const totalDebitCount = (isDeleted('dc') ? 0 : 1) + (balances.customDebitCardsSummary || []).length;
             const dcTitle =
               totalDebitCount > 1
-                ? (isArabic ? `DC / بنكي 1 (${totalDebitCount} كروت)` : `DC / Bank 1 (${totalDebitCount} cards)`)
-                : (isArabic ? 'DC / حساب بنكي 1' : 'DC / Bank 1');
+                ? (isArabic ? `DC / حساب بنكي (${totalDebitCount} كروت)` : `DC / Bank (${totalDebitCount} cards)`)
+                : (isArabic ? 'DC / حساب بنكي' : 'DC / Bank');
             const dcAmt = `${formatAmount((isDeleted('dc') ? 0 : (balances.availDc || 0)) + (balances.customDebitTotalAvail || 0))} ${currency.symbol}`;
             const dcSub = isArabic
               ? `بدأنا بـ ${formatAmount((isDeleted('dc') ? 0 : (balances.startDc || 0)) + (balances.customDebitTotalStart || 0))}`
@@ -1437,7 +1467,7 @@ export const BalanceCard = ({
             );
           }
 
-          // 5. Custom Debit Cards (e.g. البنك الأهلي ميزة — exact 50% half-width tile!)
+          // 5. Custom Debit Cards (e.g. حساب ميزة — exact 50% half-width tile!)
           (balances.customDebitCardsSummary || []).forEach((dCard) => {
             const dAmt = `${formatAmount(dCard.avail)} ${currency.symbol}`;
             const dSub = isArabic ? `بدأنا بـ ${formatAmount(dCard.startBal)}` : `Start ${formatAmount(dCard.startBal)}`;
@@ -1613,6 +1643,7 @@ export const BalanceCard = ({
           );
         })()}
       </View>
+      </View>
     </View>
   );
 };
@@ -1732,26 +1763,26 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
   },
   balanceValNumber: {
-    fontSize: 22,
+    fontSize: 26,
     fontWeight: '900',
     letterSpacing: -0.4,
     color: '#065F46',
   },
   balanceDebtValNumber: {
-    fontSize: 22,
+    fontSize: 26,
     fontWeight: '900',
     letterSpacing: -0.4,
     color: '#DC2626',
   },
   balanceValCurrency: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 13.5,
+    fontWeight: '800',
     color: '#047857',
     marginHorizontal: 2,
   },
   balanceDebtCurrency: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 13.5,
+    fontWeight: '800',
     color: '#DC2626',
     marginHorizontal: 2,
   },

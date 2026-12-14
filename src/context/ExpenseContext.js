@@ -45,6 +45,28 @@ const STORAGE_KEYS = {
   BKP_MONEY: '@u3mxpns_v11_bkp_money',
 };
 
+/**
+ * Normalizes legacy custom account names (e.g. "البنك الأهلي ميزة" -> "حساب ميزة").
+ */
+const normalizeCustomAccountNames = (accounts = []) => {
+  if (!Array.isArray(accounts)) return { normalized: [], changed: false };
+  let changed = false;
+  const normalized = accounts.map((acc) => {
+    const rawName = String(acc?.bankName || '').trim();
+    const compact = rawName
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/\s+/g, ' ');
+    if (/^(?:ال)?بنك الاهلي ميزه$/i.test(compact)) {
+      changed = true;
+      return { ...acc, bankName: 'حساب ميزة' };
+    }
+    return acc;
+  });
+  return { normalized, changed };
+};
+
 // Initial starting funds (halved to 50% of previous mock values)
 export const INITIAL_START_BALANCES = {
   dc: 8465,  // Started with in DC / Bank Account (8,465)
@@ -322,7 +344,12 @@ export const ExpenseProvider = ({ children }) => {
         }
 
         if (storedCustomAcc !== null) {
-          setCustomAccounts(JSON.parse(storedCustomAcc));
+          const parsedCustom = JSON.parse(storedCustomAcc);
+          const { normalized, changed } = normalizeCustomAccountNames(parsedCustom);
+          setCustomAccounts(normalized);
+          if (changed) {
+            await AsyncStorage.setItem(STORAGE_KEYS.CUSTOM_ACCOUNTS, JSON.stringify(normalized));
+          }
         }
 
         let loadedArchives = [];
@@ -1894,8 +1921,9 @@ export const ExpenseProvider = ({ children }) => {
       await AsyncStorage.setItem(STORAGE_KEYS.LANGUAGE, d.language);
     }
     if (Array.isArray(d.customAccounts)) {
-      setCustomAccounts(d.customAccounts);
-      await AsyncStorage.setItem(STORAGE_KEYS.CUSTOM_ACCOUNTS, JSON.stringify(d.customAccounts));
+      const { normalized } = normalizeCustomAccountNames(d.customAccounts);
+      setCustomAccounts(normalized);
+      await AsyncStorage.setItem(STORAGE_KEYS.CUSTOM_ACCOUNTS, JSON.stringify(normalized));
     }
     if (Array.isArray(d.deletedAccountIds)) {
       setDeletedAccountIds(d.deletedAccountIds);

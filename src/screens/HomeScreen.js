@@ -15,7 +15,7 @@ import {
   BackHandler,
 } from 'react-native';
 
-const GOLD_LOGO_IMAGE = require('../../assets/masrofy-gold-logo.jpg');
+const GOLD_LOGO_IMAGE = require('../../assets/masrofy-new-logo.jpg');
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SHADOWS, TOOLBAR_COLOR_PRESETS } from '../constants/theme';
@@ -786,7 +786,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
                             {formatAmount(balances.startDc)} {currency.symbol}
                           </Text>
                           <Text style={[styles.startItemLbl, isDarkMode && { color: themeColors.textSecondary }]}>
-                            {isArabic ? 'DC / حساب بنكي 1' : 'DC / Bank Account 1'}
+                            {isArabic ? 'DC / حساب بنكي' : 'DC / Bank Account'}
                           </Text>
                         </View>
 
@@ -1349,11 +1349,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerGoldLogoWrap: {
-    width: 112,
+    width: 122,
     height: 54,
-    borderRadius: 10,
+    borderRadius: 11,
     overflow: 'hidden',
-    backgroundColor: '#120C02',
+    backgroundColor: '#041024',
+    borderWidth: 1.2,
+    borderColor: 'rgba(57, 231, 95, 0.45)',
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.28,

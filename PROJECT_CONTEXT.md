@@ -17,7 +17,7 @@
 - `android/app/src/main/java/com/masrofy/app/VoiceInputModule.kt`: Native 1-shot/continuous speech recognition, Samsung/Google/Default TTS, 2s PCM siren (`playSirenAlert`), biometrics, camera, task close.
 - `src/context/ExpenseContext.js`: Global state, accounting/CC billing engine, 2-min (`120000ms`) background auto-lock, certificate auto-yield, notification sync.
 - `src/constants/theme.js`: 24 solid & gradient light/dark palettes ported from `U3m Alarm` (`COLOR_PALETTES`, `GRADIENT_MODES`, `getThemeColors`).
-- `src/constants/categories.js` & `currencies.js`: Expense/income categories and payment methods (`dc` = `حساب بنكي 1`).
+- `src/constants/categories.js` & `currencies.js`: Expense/income categories and payment methods (`dc` = `حساب بنكي`).
 - `src/screens/HomeScreen.js`: Main dashboard, collapsible Month/Recent-Tx cards, crimson CC startup reminder, 70% startup siren, floating Voice FAB.
 - `src/screens/InsightsScreen.js`: Analytics, daily spending breakdown (includes `cc_pyd` settlements), burn rate, days remaining.
 - `src/screens/HistoryScreen.js`: Full searchable/editable transaction history & archived months viewer.
@@ -47,6 +47,8 @@
   - `node -e "const fs=require('fs'),p=require('@babel/parser'); ..."`
 
 ## 6. Changelog
+- **2026-12-14 (local):** Extracted true-RGBA 3D crystal-glass lens (`assets/gemini-crystal-glass-v7.png`, +25% rim thickness) with seamless top/side inner recessed depth shadow, subtle darker thick-glass absorption tint, and dynamic percentage-badge bezel reflection in `CrystalGlassCard.js` (`HeroGlassCard`, `minHeight: 174`) floating above the white card in `BalanceCard.js`, updated `HomeScreen.js` header logo to `assets/masrofy-new-logo.jpg`, and kept clean `LinearGradient` `CrystalGlassCard` for the 5 floating KPI cards on `InsightsScreen.js`.
+- **2026-12-14 (local):** Auto-scrolled Socks Drawer card to top of `SettingsScreen.js` when opened/focused so the keyboard never covers the input; renamed `حساب بنكي 1` to `حساب بنكي` across UI/constants/queries and normalized legacy `البنك الأهلي ميزة` custom account name to `حساب ميزة` on load/restore in `ExpenseContext.js`.
 - **2026-12-13 (local):** Moved «تفاصيل الكاش والبطاقات» below Add Expense / above Month Data (`BalanceCard.js`), moved taller (`240px`) Socks Drawer card to bottom of `SettingsScreen.js`, and minimized bottom safe-area/padding margins on `InsightsScreen.js`, `HistoryScreen.js`, and `SettingsScreen.js`.
 - **2026-12-13 (`18a32a1`):** Collapsible recent txs, removed Home insights row, 2x Cash/Cards tile zoom, crimson CC reminder, 2-min lock, 24 U3m Alarm themes, `حساب بنكي 1`, dynamic `25/MM` CC due, 70% 2s siren + 12h alert, `1.25x` speech without numeric dates, standalone Socks Drawer image card, updated Help modal (`VoiceInputModule.kt`, `HomeScreen.js`, `BalanceCard.js`, `SettingsScreen.js`, `theme.js`, `ExpenseContext.js`, `notificationHelper.js`, `smartFinancialQuery.js`, `voiceAssistant.js`, `AddTransactionModal.js`, `HelpAndFeaturesModal.js`, `assets/socks-drawer.jpg`).
 - **2026-12-08 (`8449c8d`):** Added native Samsung/Google/Default TTS, pinned answer card at top of `VoiceQueryModal`, expanded Egyptian Arabic question bank, shortened unknown fallback to `مش فاهم ؟ عيد السؤال` (`VoiceInputModule.kt`, `VoiceQueryModal.js`, `voiceAssistant.js`, `smartFinancialQuery.js`, `HomeScreen.js`, `App.js`).

@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../constants/theme';
 import { useExpense, getGracePeriodStats } from '../context/ExpenseContext';
+import { CrystalGlassCard } from '../components/CrystalGlassCard';
 
 export const InsightsScreen = () => {
   const {
@@ -238,51 +239,110 @@ export const InsightsScreen = () => {
           contentContainerStyle={{ width: '100%', minWidth: '100%' }}
         >
           <View style={{ flex: 1, width: '100%', gap: 14 }}>
-        {/* 1. TOP KPI BANNER */}
-        <View style={[styles.kpiContainer, SHADOWS.medium, isDarkMode && { backgroundColor: themeColors.surface, borderColor: themeColors.border, borderWidth: 1 }]}>
-          <Text style={[styles.kpiMainTitle, { textAlign: 'center' }, isDarkMode && { color: themeColors.textPrimary }]}>
+        {/* 1. TOP KPI BANNER (Floating 5 Clear 3D Glass Cards directly on canvas) */}
+        <View style={{ paddingHorizontal: 2 }}>
+          <Text style={[styles.kpiMainTitle, { textAlign: 'center', fontSize: 15 }, isDarkMode && { color: themeColors.textPrimary }]}>
             {isArabic ? 'مؤشرات الأداء اللحظية • Live Insights' : 'Live Performance Indicators • Real-Time'}
           </Text>
 
           <View style={styles.kpiStructuredContainer}>
-            {/* 1. إجمالي السيولة الخارجة (Coral-Red card like Expenses in reference image) */}
-            <View style={[styles.kpiCardFull, isDarkMode ? { borderColor: 'rgba(242, 113, 88, 0.38)', backgroundColor: themeColors.expenseLight } : { borderColor: '#FECACA', backgroundColor: '#FEF2F2' }]}>
+            {/* 1. إجمالي السيولة الخارجة */}
+            <CrystalGlassCard
+              variant="wide"
+              contentStyle={{
+                paddingVertical: 10,
+                paddingHorizontal: 12,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
               <Text style={[styles.kpiValLarge, { color: isDarkMode ? themeColors.expense : '#DC2626' }]}>
                 {formatAmount(balances.totalOutflow)} {currency.symbol}
               </Text>
               <Text style={[styles.kpiLbl, isDarkMode && { color: themeColors.textSecondary }]}>
                 {isArabic ? 'إجمالي السيولة الخارجة (Total Outflow)' : 'Total Outflow'}
               </Text>
-            </View>
+            </CrystalGlassCard>
 
-            {/* 2. المصروف الفعلي & المتوسط اليومي (Cyan-Teal cards like Revenue in reference image) */}
+            {/* 2 & 3. المصروف الفعلي & المتوسط اليومي */}
             <View style={[styles.kpiRowSideBySide, isArabic && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.kpiCardHalf, { flex: 1 }, isDarkMode && { backgroundColor: themeColors.infoLight, borderColor: 'rgba(79, 209, 217, 0.34)' }]}>
-                <Text style={[styles.kpiVal, isDarkMode && { color: themeColors.info }]}>{formatAmount(balances.realTotalSpent)} {currency.symbol}</Text>
+              <CrystalGlassCard
+                variant="half"
+                style={{ flex: 1 }}
+                contentStyle={{
+                  paddingVertical: 9,
+                  paddingHorizontal: 8,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={[styles.kpiVal, isDarkMode && { color: themeColors.info }]}>
+                  {formatAmount(balances.realTotalSpent)} {currency.symbol}
+                </Text>
                 <Text style={[styles.kpiLbl, isDarkMode && { color: themeColors.textSecondary }]}>
                   {isArabic ? 'المصروف الفعلي' : 'Actual Spent'}
                 </Text>
-              </View>
+              </CrystalGlassCard>
 
-              <View style={[styles.kpiCardHalf, { flex: 1 }, isDarkMode && { backgroundColor: themeColors.infoLight, borderColor: 'rgba(79, 209, 217, 0.34)' }]}>
-                <Text style={[styles.kpiVal, isDarkMode && { color: themeColors.info }]}>{formatAmount(balances.avgPerDay)} {currency.symbol}</Text>
-                <Text style={[styles.kpiLbl, isDarkMode && { color: themeColors.textSecondary }]}>{isArabic ? 'المتوسط اليومي' : 'Daily Average'}</Text>
-              </View>
+              <CrystalGlassCard
+                variant="half"
+                style={{ flex: 1 }}
+                contentStyle={{
+                  paddingVertical: 9,
+                  paddingHorizontal: 8,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={[styles.kpiVal, isDarkMode && { color: themeColors.info }]}>
+                  {formatAmount(balances.avgPerDay)} {currency.symbol}
+                </Text>
+                <Text style={[styles.kpiLbl, isDarkMode && { color: themeColors.textSecondary }]}>
+                  {isArabic ? 'المتوسط اليومي' : 'Daily Average'}
+                </Text>
+              </CrystalGlassCard>
             </View>
 
-            {/* 3. المتبقي بعد الكروت (تحت لوحده في النص) */}
-            <View style={[styles.kpiCardFull, isDarkMode ? { borderColor: 'rgba(0, 230, 118, 0.35)', backgroundColor: themeColors.primaryLight } : { borderColor: '#BFDBFE', backgroundColor: '#EFF6FF' }]}>
+            {/* 4. المتبقي بعد الكروت */}
+            <CrystalGlassCard
+              variant="wide"
+              contentStyle={{
+                paddingVertical: 10,
+                paddingHorizontal: 12,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
               <Text style={[styles.kpiValLarge, { color: isDarkMode ? themeColors.primary : '#2563EB' }]}>
                 {formatAmount(balances.netAvailableAfterCards)} {currency.symbol}
               </Text>
-              <Text style={[styles.kpiLbl, isDarkMode && { color: themeColors.textSecondary }]}>{isArabic ? 'المتبقي بعد الكروت (Net Left After Cards)' : 'Net Left After Cards'}</Text>
-            </View>
+              <Text style={[styles.kpiLbl, isDarkMode && { color: themeColors.textSecondary }]}>
+                {isArabic ? 'المتبقي بعد الكروت (Net Left After Cards)' : 'Net Left After Cards'}
+              </Text>
+            </CrystalGlassCard>
           </View>
 
-          <View style={[styles.onTrackBanner, isDarkMode && { backgroundColor: themeColors.surfaceSecondary, borderColor: themeColors.border, borderWidth: 1 }, isArabic && { flexDirection: 'row-reverse' }]}>
+          {/* 5. بطاقة الحالة (زجاج شفاف مع لمسة خضراء خفيفة على الحافة الداخلية فقط) */}
+          <CrystalGlassCard
+            variant="wide"
+            innerTintColor={
+              balances.daysMoneyLasts >= balances.daysLeft
+                ? 'rgba(16, 185, 129, 0.35)'
+                : 'rgba(220, 38, 38, 0.32)'
+            }
+            contentStyle={[
+              {
+                flexDirection: isArabic ? 'row-reverse' : 'row',
+                alignItems: 'center',
+                gap: 8,
+                paddingVertical: 9,
+                paddingHorizontal: 10,
+              },
+            ]}
+          >
             <MaterialCommunityIcons
               name={balances.daysMoneyLasts >= balances.daysLeft ? 'check-decagram' : 'alert-circle'}
-              size={18}
+              size={20}
               color={balances.daysMoneyLasts >= balances.daysLeft ? (isDarkMode ? themeColors.primary : '#059669') : (isDarkMode ? themeColors.expense : '#DC2626')}
             />
             <Text style={[styles.onTrackText, isDarkMode && { color: themeColors.textPrimary }, isArabic && { textAlign: 'right' }]}>
@@ -294,7 +354,7 @@ export const InsightsScreen = () => {
                 ? `⚠️ تنبيه: الرصيد يكفي لـ ${balances.daysMoneyLasts} يوماً (${balances.daysLeft} يوم متبقي في الدورة)`
                 : `⚠️ Alert: Balance covers ${balances.daysMoneyLasts} days (${balances.daysLeft} days left in this cycle)`}
             </Text>
-          </View>
+          </CrystalGlassCard>
         </View>
 
         {/* 1.5 MONTH-OVER-MONTH SMART COMPARISON */}
@@ -954,17 +1014,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   kpiValLarge: {
-    fontSize: 18,
+    fontSize: 23,
     fontWeight: '900',
     letterSpacing: -0.3,
   },
   kpiVal: {
-    fontSize: 14.5,
-    fontWeight: '800',
+    fontSize: 18.5,
+    fontWeight: '900',
     color: COLORS.textPrimary,
   },
   kpiLbl: {
-    fontSize: 9.5,
+    fontSize: 11,
+    fontWeight: '700',
     color: COLORS.textMuted,
     marginTop: 2,
     textAlign: 'center',

@@ -100,7 +100,7 @@ export const RolloverModal = ({ visible, onClose }) => {
             Alert.alert(
               isArabic ? 'تم فتح الشهر الجديد 🎉' : 'New month opened 🎉',
               isArabic
-                ? `الدورة: ${res.newCycleStartDate} ← ${res.newCycleEndDate}\n💵 كاش بداية: ${formatAmount(res.newStartCsh)} ${sym}\n🏦 DC / حساب بنكي 1 بداية: ${formatAmount(res.newStartDc)} ${sym}\n💳 مستحق مرحل: البنك العربي ${formatAmount(res.newCarryOvers.cc_ar)} • كريدي أجريكول ${formatAmount(res.newCarryOvers.cc_ca)} ${sym}\n\n📁 الشهر السابق محفوظ في «أرشيف الشهور».`
+                ? `الدورة: ${res.newCycleStartDate} ← ${res.newCycleEndDate}\n💵 كاش بداية: ${formatAmount(res.newStartCsh)} ${sym}\n🏦 DC / حساب بنكي بداية: ${formatAmount(res.newStartDc)} ${sym}\n💳 مستحق مرحل: البنك العربي ${formatAmount(res.newCarryOvers.cc_ar)} • كريدي أجريكول ${formatAmount(res.newCarryOvers.cc_ca)} ${sym}\n\n📁 الشهر السابق محفوظ في «أرشيف الشهور».`
                 : `Cycle: ${res.newCycleStartDate} → ${res.newCycleEndDate}\n💵 Starting cash: ${formatAmount(res.newStartCsh)} ${sym}\n🏦 Starting DC: ${formatAmount(res.newStartDc)} ${sym}\n💳 Carried CC dues: Arab Bank ${formatAmount(res.newCarryOvers.cc_ar)} • Crédit Agricole ${formatAmount(res.newCarryOvers.cc_ca)} ${sym}\n\n📁 Previous month saved in "Months Archive".`
             );
           },
@@ -164,7 +164,7 @@ export const RolloverModal = ({ visible, onClose }) => {
             </Text>
             <View style={styles.card}>
               <Row label={isArabic ? '💵 كاش' : '💵 Cash'} to={nextCash} color="#059669" />
-              <Row label={isArabic ? '🏦 DC / حساب بنكي 1' : '🏦 DC / Bank Account 1'} to={nextDc} color="#2563EB" />
+              <Row label={isArabic ? '🏦 DC / حساب بنكي' : '🏦 DC / Bank Account'} to={nextDc} color="#2563EB" />
               {customDebits.map((d) => (
                 <Row key={d.id} label={`🏦 ${d.bankName} (DC)`} to={Math.max(0, Math.round(d.avail))} color="#2563EB" />
               ))}

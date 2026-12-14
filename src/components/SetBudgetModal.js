@@ -120,7 +120,7 @@ export const SetBudgetModal = ({ visible, onClose }) => {
       isArabic
         ? `سيقوم البرنامج تلقائياً بترحيل الأرصدة التالية للشهر الجديد (${targetStart} إلى ${targetEnd}):\n\n` +
           `💵 الكاش المتاح للشهر الجديد: ${formatAmount(nextCash)} ${selectedCurrency.symbol}\n` +
-          `🏦 DC / حساب بنكي 1 للشهر الجديد: ${formatAmount(nextDc)} ${selectedCurrency.symbol}\n` +
+          `🏦 DC / حساب بنكي للشهر الجديد: ${formatAmount(nextDc)} ${selectedCurrency.symbol}\n` +
           `💳 إجمالي المستحق المرحل على الكروت: ${formatAmount(nextCcTotal)} ${selectedCurrency.symbol}\n` +
           `   • البنك العربي: ${formatAmount(balances?.ccArDebt || 0)} ${selectedCurrency.symbol}\n` +
           `   • كريدي أجريكول: ${formatAmount(balances?.ccCaDebt || 0)} ${selectedCurrency.symbol}\n\n` +
@@ -205,7 +205,7 @@ export const SetBudgetModal = ({ visible, onClose }) => {
 
               <View style={styles.halfInputBox}>
                 <Text style={[styles.label, isArabic && { textAlign: 'right' }]}>
-                  {isArabic ? 'DC / حساب بنكي 1' : 'DC / Bank Account 1'}
+                  {isArabic ? 'DC / حساب بنكي' : 'DC / Bank Account'}
                 </Text>
                 <View style={styles.inputWrap}>
                   <TextInput

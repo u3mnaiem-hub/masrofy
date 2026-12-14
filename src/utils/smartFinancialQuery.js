@@ -541,7 +541,7 @@ const getAccountDisplayName = (pmId, allPaymentMethods = [], isArabic = true) =>
   const found = (allPaymentMethods || []).find((m) => m.id === pmId);
   if (found) return isArabic ? (found.nameAr || found.displayName || found.name) : (found.name || found.displayName || found.nameAr);
   if (pmId === 'csh') return isArabic ? 'كاش' : 'Cash';
-  if (pmId === 'dc') return isArabic ? 'حساب بنكي 1' : 'Bank 1 (DC)';
+  if (pmId === 'dc') return isArabic ? 'حساب بنكي' : 'Bank (DC)';
   if (pmId === 'cc_ar') return isArabic ? 'البنك العربي (CC)' : 'Arab Bank CC';
   if (pmId === 'cc_ca') return isArabic ? 'كريدي أجريكول (CC)' : 'Crédit Agricole CC';
   return pmId || '';
