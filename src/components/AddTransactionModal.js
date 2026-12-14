@@ -32,6 +32,7 @@ import {
   parseSpokenExpense,
   extractAmountFromText,
   startNativeVoiceListening,
+  startSingleShotVoiceListening,
   stopNativeVoiceListening,
   finishNativeVoiceListening,
   subscribeVoiceEvents,
@@ -447,7 +448,13 @@ export const AddTransactionModal = ({
       setVoiceListenTarget(target);
       voiceTargetRef.current = target;
       setVoiceLiveStatus(isArabic ? 'جاري تشغيل الميكروفون...' : 'Starting mic...');
-      await startNativeVoiceListening(isArabic ? 'ar-EG' : 'en-US');
+      // Use fast single-shot listening when answering a short follow-up prompt (e.g. "أنهي بند؟")
+      // so short replies don't wait 3.5s before being processed.
+      if (target === 'oneLine' && smartDraftRef.current?.awaitingSlot) {
+        await startSingleShotVoiceListening(isArabic ? 'ar-EG' : 'en-US');
+      } else {
+        await startNativeVoiceListening(isArabic ? 'ar-EG' : 'en-US');
+      }
     } catch (err) {
       setIsListeningVoice(false);
       setVoiceLiveStatus('');
@@ -507,7 +514,7 @@ export const AddTransactionModal = ({
     }) || null;
   };
 
-  const speakSmartAndListen = (prompt, fallbackDelayMs = 4500) => {
+  const speakSmartAndListen = (prompt, fallbackDelayMs = 12000) => {
     if (autoListenTimerRef.current) clearTimeout(autoListenTimerRef.current);
     let listened = false;
     const triggerListen = () => {
@@ -516,7 +523,7 @@ export const AddTransactionModal = ({
         if (autoListenTimerRef.current) clearTimeout(autoListenTimerRef.current);
         autoListenTimerRef.current = setTimeout(() => {
           beginListening('oneLine');
-        }, 450);
+        }, 180);
       }
     };
     autoListenTimerRef.current = setTimeout(triggerListen, fallbackDelayMs);
@@ -571,7 +578,7 @@ export const AddTransactionModal = ({
     if (outcome.status === 'ask') {
       setOneLineSentence('');
       setVoiceLiveStatus(`❓ ${outcome.question}`);
-      speakSmartAndListen(outcome.question, 5000);
+      speakSmartAndListen(outcome.question, 12000);
       return;
     }
 
