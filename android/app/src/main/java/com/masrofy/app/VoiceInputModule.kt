@@ -260,8 +260,8 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
                     }
                 }
 
-                // Fallback from ar-EG to ar if locale unsupported
-                if (currentLanguage == DEFAULT_LOCALE && error == SpeechRecognizer.ERROR_CLIENT && silenceRetryCount == 0) {
+                // Fallback from ar-EG to ar if locale unsupported or no-match on first attempt
+                if (currentLanguage == DEFAULT_LOCALE && (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_NO_MATCH) && silenceRetryCount == 0) {
                     currentLanguage = FALLBACK_LOCALE
                 }
 
@@ -272,11 +272,7 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
                     error == SpeechRecognizer.ERROR_CLIENT
 
                 if (isRecoverableError) {
-                    val allowedRetries = if (isSingleShotMode) {
-                        if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_CLIENT) 1 else 0
-                    } else {
-                        MAX_SILENCE_RETRIES
-                    }
+                    val allowedRetries = if (isSingleShotMode) 1 else MAX_SILENCE_RETRIES
                     if (silenceRetryCount < allowedRetries) {
                         silenceRetryCount += 1
                         if (buildCombinedTranscript().isNotEmpty() && finalizeRunnable == null) {
@@ -319,7 +315,7 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
                 if (!isSessionActive || sessionId != activeSessionId) return
 
                 val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                val text = matches?.firstOrNull()?.trim() ?: ""
+                val text = matches?.firstOrNull { !it.isNullOrBlank() }?.trim() ?: ""
                 latestPartialText = ""
                 if (text.isNotEmpty()) {
                     silenceRetryCount = 0
@@ -372,7 +368,7 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
                 if (!isSessionActive || sessionId != activeSessionId) return
 
                 val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                val text = matches?.firstOrNull()?.trim() ?: ""
+                val text = matches?.firstOrNull { !it.isNullOrBlank() }?.trim() ?: ""
                 if (text.isNotEmpty()) {
                     // User is actively speaking — keep session open & reset silence retries
                     silenceRetryCount = 0

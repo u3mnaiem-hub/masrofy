@@ -98,6 +98,8 @@ export const VoiceQueryModal = ({
     liveTranscriptRef.current = '';
     voiceResultHandledRef.current = false;
     stopSpeech();
+    await new Promise((r) => setTimeout(r, 90));
+    if (!isActiveModalRef.current) return;
     try {
       setIsListening(true);
       await startSingleShotVoiceListening(isArabic ? 'ar-EG' : 'en-US');
@@ -251,12 +253,15 @@ export const VoiceQueryModal = ({
           return;
         }
 
-        if (err?.code === 9 || err?.code === 3 || err?.code === 2 || err?.code === 4) {
+        if (err?.code === 9 || err?.code === 3 || err?.code === 2 || err?.code === 4 || err?.code === 1 || err?.code === 11 || err?.code === 6) {
           if (err?.message) setVoiceError(err.message);
           return;
         }
 
-        const retryMsg = isArabic ? 'مش فاهم ؟ عيد السؤال' : 'Did not understand? Repeat the question';
+        if (err?.message) {
+          setVoiceError(err.message);
+        }
+        const retryMsg = isArabic ? 'لم يتم سماع صوت واضح، اضغط المايك وجرب تاني' : 'No clear speech heard, tap mic and try again';
         setLatestAnswer({
           question: '',
           answer: retryMsg,

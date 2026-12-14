@@ -47,6 +47,7 @@
   - `node -e "const fs=require('fs'),p=require('@babel/parser'); ..."`
 
 ## 6. Changelog
+- **2026-12-14 (local):** Fixed single-shot `SpeechRecognizer` retry & `"ar-EG" -> "ar"` fallback in `VoiceInputModule.kt`, added `90ms` audio-focus release delay before starting mic and surfaced real speech/mic errors instead of generic `"مش فاهم"` in `VoiceQueryModal.js`.
 - **2026-12-14 (local):** Refined `HeroGlassCard` (`assets/gemini-crystal-glass-v8.png`, +25% rim, smaller/softer top-left reflection triangle, seamless top inner shadow) and added subtle inner shadow to `consumptionBox` in `BalanceCard.js` (`minHeight: 204`, wider margin, larger `26px` balances, dynamic badge glow); made `InsightsScreen.js` KPI numbers bolder (`23px`/`18.5px`, `900`).
 - **2026-12-14 (local):** Auto-scrolled Socks Drawer card to top of `SettingsScreen.js` when opened/focused so the keyboard never covers the input; renamed `حساب بنكي 1` to `حساب بنكي` across UI/constants/queries and normalized legacy `البنك الأهلي ميزة` custom account name to `حساب ميزة` on load/restore in `ExpenseContext.js`.
 - **2026-12-13 (local):** Moved «تفاصيل الكاش والبطاقات» below Add Expense / above Month Data (`BalanceCard.js`), moved taller (`240px`) Socks Drawer card to bottom of `SettingsScreen.js`, and minimized bottom safe-area/padding margins on `InsightsScreen.js`, `HistoryScreen.js`, and `SettingsScreen.js`.
