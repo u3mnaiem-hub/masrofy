@@ -96,39 +96,15 @@ export const SmartFeaturesModal = ({ visible, onClose, initialTab = 'recurring' 
           {/* Header */}
           <View style={[styles.header, isArabic && { flexDirection: 'row-reverse' }, isDarkMode && { borderBottomColor: themeColors.border }]}>
             <Text style={[styles.title, isDarkMode && { color: themeColors.textPrimary }]}>
-              {isArabic ? 'الفواتير المتكررة وأهداف الادخار ✨' : 'Recurring Bills & Savings Goals ✨'}
+              {isArabic ? 'الفواتير المتكررة 📅' : 'Recurring Bills 📅'}
             </Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <MaterialCommunityIcons name="close" size={22} color={isDarkMode ? themeColors.textPrimary : COLORS.textPrimary} />
             </TouchableOpacity>
           </View>
 
-          {/* Tabs (Only Recurring & Savings — Theme & Lock moved to Settings) */}
-          <View style={[styles.tabsRow, isArabic && { flexDirection: 'row-reverse' }]}>
-            {[
-              { id: 'recurring', label: isArabic ? 'فواتير متكررة 📅' : 'Recurring Bills 📅' },
-              { id: 'savings', label: isArabic ? 'أهداف الادخار 🎯' : 'Savings Goals 🎯' },
-            ].map((t) => {
-              const active = tab === t.id;
-              return (
-                <TouchableOpacity
-                  key={t.id}
-                  onPress={() => setTab(t.id)}
-                  style={[
-                    styles.tabBtn,
-                    active && { backgroundColor: themeColors.primary },
-                  ]}
-                >
-                  <Text style={[styles.tabText, active && { color: '#FFFFFF', fontWeight: '800' }]}>
-                    {t.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
           <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 34 }}>
-            {tab === 'recurring' && (
+            {true && (
               <View>
                 {/* Comprehensive Explanation Box for Recurring Bills */}
                 <View
@@ -241,7 +217,7 @@ export const SmartFeaturesModal = ({ visible, onClose, initialTab = 'recurring' 
               </View>
             )}
 
-            {tab === 'savings' && (
+            {false && (
               <View>
                 {/* Comprehensive Explanation Box for Savings Goals */}
                 <View

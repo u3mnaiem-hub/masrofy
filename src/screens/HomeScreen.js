@@ -481,27 +481,6 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
                   paddingHorizontal: 10,
                 },
               ]}
-              onPress={() => {
-                setSmartModalTab('savings');
-                setSmartModalVisible(true);
-              }}
-              activeOpacity={0.7}
-            >
-              <MaterialCommunityIcons name="piggy-bank-outline" size={15} color={toolbarBtnText} />
-              <Text style={[styles.syncBtnText, { color: toolbarBtnText, fontWeight: '800' }]}>
-                {isArabic ? 'أهداف الادخار 🎯' : 'Savings 🎯'}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.syncBtn,
-                {
-                  backgroundColor: toolbarBtnBg,
-                  borderColor: toolbarBtnBorder,
-                  paddingHorizontal: 10,
-                },
-              ]}
               onPress={() => setManageCategoriesVisible(true)}
               activeOpacity={0.7}
             >

@@ -69,8 +69,8 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
           icon: 'calendar-refresh-outline',
           color: '#0D9488',
           bg: '#F0FDFA',
-          title: 'الفواتير المتكررة وأهداف الادخار',
-          desc: 'من شريط الاختصارات أعلى الصفحة الرئيسية:\n• «فواتير متكررة 📅»: سجّل التزاماتك الشهرية الثابتة (إنترنت، كهرباء، إيجار، أقساط) بقيمتها ويوم استحقاقها لتذكيرك بها وتسجيلها بضغطة زر واحدة.\n• «أهداف الادخار 🎯»: أنشئ هدفاً مالياً (سفر، شراء جهاز، طوارئ) وحدد المبلغ المستهدف، ثم أضف مدخراتك دورياً لمتابعة نسبة الإنجاز لحظياً.',
+          title: 'الفواتير المتكررة',
+          desc: 'من شريط الاختصارات أعلى الصفحة الرئيسية:\n• «فواتير متكررة 📅»: سجّل التزاماتك الشهرية الثابتة (إنترنت، كهرباء، إيجار، أقساط) بقيمتها ويوم استحقاقها لتذكيرك بها وتسجيلها بضغطة زر واحدة.',
         },
         {
           step: '7',
@@ -127,8 +127,8 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
           icon: 'calendar-refresh-outline',
           color: '#0D9488',
           bg: '#F0FDFA',
-          title: 'Recurring Bills & Savings Goals',
-          desc: 'From the top shortcuts bar on the Home screen:\n• "Recurring 📅": Add fixed monthly bills (internet, utilities, rent, installments) with due day & amount for reminders and one-tap logging.\n• "Savings 🎯": Create a savings goal (travel, purchase, emergency fund), add deposits anytime, and track your completion progress live.',
+          title: 'Recurring Bills',
+          desc: 'From the top shortcuts bar on the Home screen:\n• "Recurring 📅": Add fixed monthly bills (internet, utilities, rent, installments) with due day & amount for reminders and one-tap logging.',
         },
         {
           step: '7',
@@ -187,8 +187,8 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
         {
           icon: 'calendar-refresh-outline',
           color: '#0D9488',
-          title: 'الفواتير المتكررة وأهداف الادخار',
-          desc: 'نظّم فواتيرك والتزاماتك الشهرية الثابتة مع تنبيهات المواعيد والتسجيل بضغطة زر، وأنشئ أهداف ادخار لمتابعة تقدمك المالي نحو كل هدف.',
+          title: 'الفواتير المتكررة',
+          desc: 'نظّم فواتيرك والتزاماتك الشهرية الثابتة مع تنبيهات المواعيد والتسجيل بضغطة زر.',
         },
         {
           icon: 'chart-donut',
@@ -255,8 +255,8 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
         {
           icon: 'calendar-refresh-outline',
           color: '#0D9488',
-          title: 'Recurring Bills & Savings Goals',
-          desc: 'Manage fixed monthly obligations with due-day alerts and one-tap logging, plus create savings goals with live progress tracking.',
+          title: 'Recurring Bills',
+          desc: 'Manage fixed monthly obligations with due-day alerts and one-tap logging.',
         },
         {
           icon: 'chart-donut',
