@@ -1,10 +1,9 @@
 import React from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Video, ResizeMode } from 'expo-av';
 
 const GLASS_FRAME_HERO = require('../../assets/gemini-crystal-glass-v8.png');
-const GLASS_BG_VIDEO = require('../../assets/glass-bg-video.mp4');
+const GLASS_BG_ANIM = require('../../assets/glass-bg-anim.gif');
 
 /**
  * Clean LinearGradient transparent glass card (used for Insights 5 floating cards).
@@ -58,16 +57,12 @@ export const HeroGlassCard = ({
   const isLeft = badgeSide === 'left';
   return (
     <View style={[styles.heroOuter, style]}>
-      {/* Looping muted background video playing subtly behind the glass card */}
+      {/* Looping muted animated background playing cleanly behind the glass card via built-in Fresco GIF */}
       <View style={styles.heroVideoClip} pointerEvents="none">
-        <Video
-          source={GLASS_BG_VIDEO}
+        <Image
+          source={GLASS_BG_ANIM}
           style={styles.heroVideo}
-          resizeMode={ResizeMode.COVER}
-          shouldPlay
-          isLooping
-          isMuted
-          useNativeControls={false}
+          resizeMode="cover"
         />
       </View>
 

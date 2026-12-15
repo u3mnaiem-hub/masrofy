@@ -47,7 +47,7 @@
   - `node -e "const fs=require('fs'),p=require('@babel/parser'); ..."`
 
 ## 6. Changelog
-- **2026-12-15 (local):** Added `expo-av` looping muted background video (`assets/glass-bg-video.mp4`, `opacity: 0.58`, `scale: 1.12`) inside `HeroGlassCard` (`CrystalGlassCard.js`) behind the Home Screen balance/consumption text and 3D crystal glass overlay.
+- **2026-12-15 (local):** Replaced `expo-av` (which crashed on RN `0.88.1` Fabric) with native Fresco animated GIF (`assets/glass-bg-anim.gif`, `expo.gif.enabled=true`, `opacity: 0.58`, `scale: 1.12`) inside `HeroGlassCard` (`CrystalGlassCard.js`).
 - **2026-12-14 (local):** Expanded `smartVoiceFlow.js` Egyptian Arabic vocabulary across all categories (including `نيفين`/`NVN`, `ملابس`/`فسحة` -> `misc`, `أدوية`/`علاج`/`دكتور`/`أشعة`/`تحاليل` -> `mdsn`, `بنزين`/`أوبر`/`تاكسي`/`مواصلات` -> `trns`, `خضروات`/`بطيخ`/`فراولة`/`جبنة`/`أوردر`/`السلطان أيوب` -> `food`).
 - **2026-12-14 (local):** Switched `AddTransactionModal.js` follow-up slot answers (`awaitingSlot`) to instant `startSingleShotVoiceListening` with `12s` TTS fallback delay so first voice reply is accepted immediately, and expanded `smartVoiceFlow.js` Egyptian Arabic vocabulary (fuel, fruits, groceries, maintenance, bills, medical, personal).
 - **2026-12-14 (local):** Fixed single-shot `SpeechRecognizer` retry & `"ar-EG" -> "ar"` fallback in `VoiceInputModule.kt`, added `90ms` audio-focus release delay before starting mic and surfaced real speech/mic errors instead of generic `"مش فاهم"` in `VoiceQueryModal.js`.
