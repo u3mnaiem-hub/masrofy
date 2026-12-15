@@ -1,8 +1,10 @@
 import React from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Video, ResizeMode } from 'expo-av';
 
 const GLASS_FRAME_HERO = require('../../assets/gemini-crystal-glass-v8.png');
+const GLASS_BG_VIDEO = require('../../assets/glass-bg-video.mp4');
 
 /**
  * Clean LinearGradient transparent glass card (used for Insights 5 floating cards).
@@ -56,6 +58,19 @@ export const HeroGlassCard = ({
   const isLeft = badgeSide === 'left';
   return (
     <View style={[styles.heroOuter, style]}>
+      {/* Looping muted background video playing subtly behind the glass card */}
+      <View style={styles.heroVideoClip} pointerEvents="none">
+        <Video
+          source={GLASS_BG_VIDEO}
+          style={styles.heroVideo}
+          resizeMode={ResizeMode.COVER}
+          shouldPlay
+          isLooping
+          isMuted
+          useNativeControls={false}
+        />
+      </View>
+
       {/* Subtle dynamic colored reflection of the percentage badge onto the adjacent glass bezel */}
       <LinearGradient
         colors={[badgeGlowColor, badgeGlowEdgeColor, 'rgba(255, 255, 255, 0.0)']}
@@ -121,6 +136,21 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     padding: 0,
     backgroundColor: 'transparent',
+  },
+  heroVideoClip: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    right: 12,
+    bottom: 12,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  heroVideo: {
+    width: '100%',
+    height: '100%',
+    opacity: 0.58,
+    transform: [{ scale: 1.12 }],
   },
   heroFrameImg: {
     position: 'absolute',
