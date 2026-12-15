@@ -422,14 +422,16 @@ export const BalanceCard = ({
             badgeGlowColor={hexToRgba(liveBadgeHex, 0.17)}
             badgeGlowEdgeColor={hexToRgba(liveBadgeHex, 0.08)}
             videoOpacity={typeof alertPrefs?.heroVideoOpacity === 'number' ? alertPrefs.heroVideoOpacity : 1}
+            showGlassFrame={alertPrefs?.showHeroGlassFrame !== false}
             contentStyle={[
               {
                 alignItems: 'center',
                 gap: 12,
-                minHeight: 190,
+                minHeight: 224,
                 paddingLeft: isArabic ? 28 : 38,
                 paddingRight: isArabic ? 38 : 28,
-                paddingBottom: 19,
+                paddingTop: 20,
+                paddingBottom: 28,
               },
               isArabic ? { flexDirection: 'row-reverse' } : { flexDirection: 'row' },
             ]}
@@ -438,19 +440,19 @@ export const BalanceCard = ({
         <View style={[styles.netBalancesCol, isArabic ? { alignItems: 'flex-end' } : { alignItems: 'flex-start' }]}>
           {/* Top Balance: صافي الرصيد المتواجد */}
           <View style={[styles.balanceBlock, isArabic && { alignItems: 'flex-end' }]}>
-            <Text style={[styles.netLabel, isDarkMode && { color: themeColors.textSecondary }]} numberOfLines={1}>
+            <Text style={styles.netLabel} numberOfLines={1}>
               {isArabic ? 'صافي الرصيد المتواجد' : 'Gross Available'}
             </Text>
             <Animated.View style={[styles.balanceValRow, { opacity: grossBlinkAnim }, isArabic && { flexDirection: 'row-reverse' }]}>
               <Text
-                style={[styles.balanceValNumber, isDarkMode && { color: themeColors.primary }]}
+                style={styles.balanceValNumber}
                 numberOfLines={1}
                 adjustsFontSizeToFit={true}
                 minimumFontScale={0.8}
               >
                 {formatGrossInK(grossAvailableBeforeCards)}
               </Text>
-              <Text style={[styles.balanceValCurrency, isDarkMode && { color: themeColors.primary }]}> {currency.symbol}</Text>
+              <Text style={styles.balanceValCurrency}> {currency.symbol}</Text>
             </Animated.View>
           </View>
 
@@ -1763,9 +1765,12 @@ const styles = StyleSheet.create({
   },
   netLabel: {
     fontSize: 12,
-    color: '#065F46',
+    color: '#FFFFFF',
     fontWeight: '800',
     marginBottom: 1,
+    textShadowColor: 'rgba(0, 0, 0, 0.55)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   netDebtLabel: {
     fontSize: 12,
@@ -1781,10 +1786,10 @@ const styles = StyleSheet.create({
     fontSize: 27.5,
     fontWeight: '900',
     letterSpacing: -0.4,
-    color: '#065F46',
-    textShadowColor: 'rgba(0, 0, 0, 0.25)',
+    color: '#FFFFFF',
+    textShadowColor: 'rgba(0, 0, 0, 0.55)',
     textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
+    textShadowRadius: 5,
   },
   balanceDebtValNumber: {
     fontSize: 27.5,
@@ -1798,8 +1803,11 @@ const styles = StyleSheet.create({
   balanceValCurrency: {
     fontSize: 13.5,
     fontWeight: '800',
-    color: '#047857',
+    color: '#FFFFFF',
     marginHorizontal: 2,
+    textShadowColor: 'rgba(0, 0, 0, 0.55)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   balanceDebtCurrency: {
     fontSize: 13.5,

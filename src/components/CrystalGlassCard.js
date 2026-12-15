@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
-const GLASS_FRAME_HERO = require('../../assets/gemini-crystal-glass-v9.png');
+const GLASS_FRAME_HERO = require('../../assets/gemini-crystal-glass-v10.png');
 const GLASS_BG_ANIM = require('../../assets/glass-bg-anim.gif');
 
 /**
@@ -54,14 +54,15 @@ export const HeroGlassCard = ({
   badgeGlowEdgeColor = 'rgba(220, 38, 38, 0.14)',
   badgeSide = 'left',
   videoOpacity = 1,
+  showGlassFrame = true,
 }) => {
   const isLeft = badgeSide === 'left';
   const clampedVideoOpacity = Math.max(0, Math.min(1, Number.isFinite(videoOpacity) ? videoOpacity : 1));
   return (
-    <View style={[styles.heroOuter, style]}>
+    <View style={[styles.heroOuter, !showGlassFrame && styles.heroOuterNoGlass, style]}>
       {/* Looping muted animated background playing cleanly behind the glass card via built-in Fresco GIF */}
       {clampedVideoOpacity > 0 && (
-        <View style={styles.heroVideoClip} pointerEvents="none">
+        <View style={[styles.heroVideoClip, !showGlassFrame && styles.heroVideoClipNoGlass]} pointerEvents="none">
           <Image
             source={GLASS_BG_ANIM}
             style={[styles.heroVideo, { opacity: clampedVideoOpacity }]}
@@ -71,37 +72,43 @@ export const HeroGlassCard = ({
       )}
 
       {/* Subtle dynamic colored reflection of the percentage badge onto the adjacent glass bezel */}
-      <LinearGradient
-        colors={[badgeGlowColor, badgeGlowEdgeColor, 'rgba(255, 255, 255, 0.0)']}
-        start={{ x: 0.5, y: 1.0 }}
-        end={{ x: 0.5, y: 0.0 }}
-        style={[
-          styles.badgeBezelBounceBottom,
-          isLeft ? { left: 32 } : { right: 32 },
-        ]}
-        pointerEvents="none"
-      />
-      <LinearGradient
-        colors={[badgeGlowEdgeColor, 'rgba(255, 255, 255, 0.0)']}
-        start={{ x: isLeft ? 0.0 : 1.0, y: 0.5 }}
-        end={{ x: isLeft ? 1.0 : 0.0, y: 0.5 }}
-        style={[
-          styles.badgeBezelBounceSide,
-          isLeft ? { left: 10 } : { right: 10 },
-        ]}
-        pointerEvents="none"
-      />
+      {showGlassFrame && (
+        <>
+          <LinearGradient
+            colors={[badgeGlowColor, badgeGlowEdgeColor, 'rgba(255, 255, 255, 0.0)']}
+            start={{ x: 0.5, y: 1.0 }}
+            end={{ x: 0.5, y: 0.0 }}
+            style={[
+              styles.badgeBezelBounceBottom,
+              isLeft ? { left: 32 } : { right: 32 },
+            ]}
+            pointerEvents="none"
+          />
+          <LinearGradient
+            colors={[badgeGlowEdgeColor, 'rgba(255, 255, 255, 0.0)']}
+            start={{ x: isLeft ? 0.0 : 1.0, y: 0.5 }}
+            end={{ x: isLeft ? 1.0 : 0.0, y: 0.5 }}
+            style={[
+              styles.badgeBezelBounceSide,
+              isLeft ? { left: 10 } : { right: 10 },
+            ]}
+            pointerEvents="none"
+          />
+        </>
+      )}
 
       <View style={[styles.heroContent, contentStyle]}>
         {children}
       </View>
 
-      <Image
-        source={GLASS_FRAME_HERO}
-        style={styles.heroFrameImg}
-        resizeMode="stretch"
-        pointerEvents="none"
-      />
+      {showGlassFrame && (
+        <Image
+          source={GLASS_FRAME_HERO}
+          style={styles.heroFrameImg}
+          resizeMode="stretch"
+          pointerEvents="none"
+        />
+      )}
     </View>
   );
 };
@@ -136,14 +143,25 @@ const styles = StyleSheet.create({
     padding: 0,
     backgroundColor: 'transparent',
   },
+  heroOuterNoGlass: {
+    borderRadius: 20,
+    boxShadow: '0px 8px 18px rgba(6, 19, 41, 0.22)',
+  },
   heroVideoClip: {
     position: 'absolute',
-    top: 12,
+    top: 10,
     left: 12,
     right: 12,
-    bottom: 8,
+    bottom: 6,
     borderRadius: 16,
     overflow: 'hidden',
+  },
+  heroVideoClipNoGlass: {
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 20,
   },
   heroVideo: {
     width: '100%',
@@ -164,8 +182,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     paddingLeft: 28,
     paddingRight: 38,
-    paddingTop: 24,
-    paddingBottom: 19,
+    paddingTop: 20,
+    paddingBottom: 28,
     width: '100%',
   },
   badgeBezelBounceBottom: {
