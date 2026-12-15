@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
-const GLASS_FRAME_HERO = require('../../assets/gemini-crystal-glass-v8.png');
+const GLASS_FRAME_HERO = require('../../assets/gemini-crystal-glass-v9.png');
 const GLASS_BG_ANIM = require('../../assets/glass-bg-anim.gif');
 
 /**
@@ -53,18 +53,22 @@ export const HeroGlassCard = ({
   badgeGlowColor = 'rgba(220, 38, 38, 0.26)',
   badgeGlowEdgeColor = 'rgba(220, 38, 38, 0.14)',
   badgeSide = 'left',
+  videoOpacity = 1,
 }) => {
   const isLeft = badgeSide === 'left';
+  const clampedVideoOpacity = Math.max(0, Math.min(1, Number.isFinite(videoOpacity) ? videoOpacity : 1));
   return (
     <View style={[styles.heroOuter, style]}>
       {/* Looping muted animated background playing cleanly behind the glass card via built-in Fresco GIF */}
-      <View style={styles.heroVideoClip} pointerEvents="none">
-        <Image
-          source={GLASS_BG_ANIM}
-          style={styles.heroVideo}
-          resizeMode="cover"
-        />
-      </View>
+      {clampedVideoOpacity > 0 && (
+        <View style={styles.heroVideoClip} pointerEvents="none">
+          <Image
+            source={GLASS_BG_ANIM}
+            style={[styles.heroVideo, { opacity: clampedVideoOpacity }]}
+            resizeMode="cover"
+          />
+        </View>
+      )}
 
       {/* Subtle dynamic colored reflection of the percentage badge onto the adjacent glass bezel */}
       <LinearGradient

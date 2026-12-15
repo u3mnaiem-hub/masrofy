@@ -421,6 +421,7 @@ export const BalanceCard = ({
             badgeSide={isArabic ? 'left' : 'right'}
             badgeGlowColor={hexToRgba(liveBadgeHex, 0.17)}
             badgeGlowEdgeColor={hexToRgba(liveBadgeHex, 0.08)}
+            videoOpacity={typeof alertPrefs?.heroVideoOpacity === 'number' ? alertPrefs.heroVideoOpacity : 1}
             contentStyle={[
               {
                 alignItems: 'center',
