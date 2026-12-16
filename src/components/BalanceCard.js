@@ -415,6 +415,7 @@ export const BalanceCard = ({
           : isHighConsumption
           ? '#DC2626'
           : themeColors.primaryDark;
+        const isHeroVideoVisible = (typeof alertPrefs?.heroVideoOpacity === 'number' ? alertPrefs.heroVideoOpacity : 1) > 0;
         return (
           <HeroGlassCard
             style={{ marginHorizontal: -6, marginBottom: 8 }}
@@ -440,19 +441,48 @@ export const BalanceCard = ({
         <View style={[styles.netBalancesCol, isArabic ? { alignItems: 'flex-end' } : { alignItems: 'flex-start' }]}>
           {/* Top Balance: صافي الرصيد المتواجد */}
           <View style={[styles.balanceBlock, isArabic && { alignItems: 'flex-end' }]}>
-            <Text style={styles.netLabel} numberOfLines={1}>
+            <Text
+              style={[
+                styles.netLabel,
+                !isHeroVideoVisible && {
+                  color: isDarkMode ? themeColors.primary : '#065F46',
+                  textShadowColor: 'rgba(0, 0, 0, 0.12)',
+                  textShadowRadius: 2,
+                },
+              ]}
+              numberOfLines={1}
+            >
               {isArabic ? 'صافي الرصيد المتواجد' : 'Gross Available'}
             </Text>
             <Animated.View style={[styles.balanceValRow, { opacity: grossBlinkAnim }, isArabic && { flexDirection: 'row-reverse' }]}>
               <Text
-                style={styles.balanceValNumber}
+                style={[
+                  styles.balanceValNumber,
+                  !isHeroVideoVisible && {
+                    color: isDarkMode ? themeColors.primary : '#065F46',
+                    textShadowColor: 'rgba(0, 0, 0, 0.15)',
+                    textShadowRadius: 3,
+                  },
+                ]}
                 numberOfLines={1}
                 adjustsFontSizeToFit={true}
                 minimumFontScale={0.8}
               >
                 {formatGrossInK(grossAvailableBeforeCards)}
               </Text>
-              <Text style={styles.balanceValCurrency}> {currency.symbol}</Text>
+              <Text
+                style={[
+                  styles.balanceValCurrency,
+                  !isHeroVideoVisible && {
+                    color: isDarkMode ? themeColors.primary : '#047857',
+                    textShadowColor: 'rgba(0, 0, 0, 0.12)',
+                    textShadowRadius: 2,
+                  },
+                ]}
+              >
+                {' '}
+                {currency.symbol}
+              </Text>
             </Animated.View>
           </View>
 

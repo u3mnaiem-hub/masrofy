@@ -256,10 +256,10 @@ export const InsightsScreen = () => {
                 justifyContent: 'center',
               }}
             >
-              <Text style={[styles.kpiValLarge, { color: isDarkMode ? themeColors.expense : '#DC2626' }]}>
+              <Text style={[styles.kpiValLarge, { color: isDarkMode ? '#000000' : '#DC2626' }]}>
                 {formatAmount(balances.totalOutflow)} {currency.symbol}
               </Text>
-              <Text style={[styles.kpiLbl, isDarkMode && { color: themeColors.textSecondary }]}>
+              <Text style={[styles.kpiLbl, isDarkMode && { color: '#000000' }]}>
                 {isArabic ? 'إجمالي السيولة الخارجة (Total Outflow)' : 'Total Outflow'}
               </Text>
             </CrystalGlassCard>
@@ -276,10 +276,10 @@ export const InsightsScreen = () => {
                   justifyContent: 'center',
                 }}
               >
-                <Text style={[styles.kpiVal, isDarkMode && { color: themeColors.info }]}>
+                <Text style={[styles.kpiVal, isDarkMode && { color: '#000000' }]}>
                   {formatAmount(balances.realTotalSpent)} {currency.symbol}
                 </Text>
-                <Text style={[styles.kpiLbl, isDarkMode && { color: themeColors.textSecondary }]}>
+                <Text style={[styles.kpiLbl, isDarkMode && { color: '#000000' }]}>
                   {isArabic ? 'المصروف الفعلي' : 'Actual Spent'}
                 </Text>
               </CrystalGlassCard>
@@ -294,10 +294,10 @@ export const InsightsScreen = () => {
                   justifyContent: 'center',
                 }}
               >
-                <Text style={[styles.kpiVal, isDarkMode && { color: themeColors.info }]}>
+                <Text style={[styles.kpiVal, isDarkMode && { color: '#000000' }]}>
                   {formatAmount(balances.avgPerDay)} {currency.symbol}
                 </Text>
-                <Text style={[styles.kpiLbl, isDarkMode && { color: themeColors.textSecondary }]}>
+                <Text style={[styles.kpiLbl, isDarkMode && { color: '#000000' }]}>
                   {isArabic ? 'المتوسط اليومي' : 'Daily Average'}
                 </Text>
               </CrystalGlassCard>
@@ -313,10 +313,10 @@ export const InsightsScreen = () => {
                 justifyContent: 'center',
               }}
             >
-              <Text style={[styles.kpiValLarge, { color: isDarkMode ? themeColors.primary : '#2563EB' }]}>
+              <Text style={[styles.kpiValLarge, { color: isDarkMode ? '#000000' : '#2563EB' }]}>
                 {formatAmount(balances.netAvailableAfterCards)} {currency.symbol}
               </Text>
-              <Text style={[styles.kpiLbl, isDarkMode && { color: themeColors.textSecondary }]}>
+              <Text style={[styles.kpiLbl, isDarkMode && { color: '#000000' }]}>
                 {isArabic ? 'المتبقي بعد الكروت (Net Left After Cards)' : 'Net Left After Cards'}
               </Text>
             </CrystalGlassCard>
@@ -345,7 +345,7 @@ export const InsightsScreen = () => {
               size={20}
               color={balances.daysMoneyLasts >= balances.daysLeft ? (isDarkMode ? themeColors.primary : '#059669') : (isDarkMode ? themeColors.expense : '#DC2626')}
             />
-            <Text style={[styles.onTrackText, isDarkMode && { color: themeColors.textPrimary }, isArabic && { textAlign: 'right' }]}>
+            <Text style={[styles.onTrackText, isDarkMode && { color: '#000000' }, isArabic && { textAlign: 'right' }]}>
               {balances.daysMoneyLasts >= balances.daysLeft
                 ? isArabic
                   ? `✅ وضعك ممتاز وآمن — الرصيد يكفي لـ ${balances.daysMoneyLasts} يوماً قادمة بمعدل الصرف الحالي`

@@ -197,6 +197,8 @@ export const AddTransactionModal = ({
   const [isListeningVoice, setIsListeningVoice] = useState(false);
   const [voiceListenTarget, setVoiceListenTarget] = useState(null); // 'oneLine' | 'wizard'
   const [voiceLiveStatus, setVoiceLiveStatus] = useState('');
+  const [smartVoiceExpanded, setSmartVoiceExpanded] = useState(false);
+  const [manualDetailsExpanded, setManualDetailsExpanded] = useState(false);
   const [newCatModalVisible, setNewCatModalVisible] = useState(false);
   const [newCatName, setNewCatName] = useState('');
 
@@ -222,6 +224,8 @@ export const AddTransactionModal = ({
       setVoiceListenTarget(null);
       setVoiceStep(0);
       setVoiceLiveStatus('');
+      setSmartVoiceExpanded(false);
+      setManualDetailsExpanded(false);
       smartDraftRef.current = createSmartVoiceDraft();
       smartSaveGuardRef.current.reset();
     }
@@ -232,6 +236,7 @@ export const AddTransactionModal = ({
     const cleanInitialText = String(initialVoiceText || '').trim();
     if (visible && (autoStartVoice || cleanInitialText) && !editingTransaction && !hasAutoStartedVoiceRef.current) {
       hasAutoStartedVoiceRef.current = true;
+      setSmartVoiceExpanded(true);
       smartDraftRef.current = createSmartVoiceDraft();
       smartSaveGuardRef.current.reset();
       if (autoListenTimerRef.current) clearTimeout(autoListenTimerRef.current);
@@ -1280,21 +1285,42 @@ export const AddTransactionModal = ({
             {/* ===== MODE 2: مصروف عادي (REGULAR EXPENSE) ===== */}
             {mode === 'expense' && (
               <>
-                {/* Smart Voice Dictation Card (One-Shot & Auto-Advancing Step-by-Step) */}
+                {/* Smart Voice Dictation Card (Collapsed to title + mic by default, expands on tap) */}
                 <View style={styles.smartVoiceCard}>
-                  <View style={[styles.smartVoiceHeader, isArabic && { flexDirection: 'row-reverse' }]}>
-                    <MaterialCommunityIcons name="microphone-outline" size={18} color="#6D28D9" />
-                    <Text style={styles.smartVoiceTitle}>
-                      {isArabic ? 'المساعد الصوتي الذكي (بالعامية المصرية)' : 'Smart Voice Dictation'}
-                    </Text>
-                    {isListeningVoice && (
-                      <View style={styles.listeningPill}>
-                        <Text style={styles.listeningPillText}>
-                          {isArabic ? 'بيسمعك...' : 'Listening...'}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setSmartVoiceExpanded((v) => !v)}
+                    style={[
+                      styles.smartVoiceHeader,
+                      !(smartVoiceExpanded || isListeningVoice || voiceStep > 0) && { marginBottom: 0 },
+                      isArabic && { flexDirection: 'row-reverse' },
+                      { justifyContent: 'space-between' },
+                    ]}
+                  >
+                    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }, isArabic && { flexDirection: 'row-reverse' }]}>
+                      <MaterialCommunityIcons name="microphone-outline" size={20} color="#6D28D9" />
+                      <Text style={styles.smartVoiceTitle}>
+                        {isArabic ? 'المساعد الصوتي الذكي (بالعامية المصرية)' : 'Smart Voice Dictation'}
+                      </Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      {isListeningVoice && (
+                        <View style={styles.listeningPill}>
+                          <Text style={styles.listeningPillText}>
+                            {isArabic ? 'بيسمعك...' : 'Listening...'}
+                          </Text>
+                        </View>
+                      )}
+                      <MaterialCommunityIcons
+                        name={smartVoiceExpanded || isListeningVoice || voiceStep > 0 ? 'chevron-up' : 'chevron-down'}
+                        size={20}
+                        color="#6D28D9"
+                      />
+                    </View>
+                  </TouchableOpacity>
+
+                  {(smartVoiceExpanded || isListeningVoice || voiceStep > 0) && (
+                    <>
 
                   {/* One-Shot Full Sentence Input + Live Mic + Done Button */}
                   <View style={[styles.voiceStepInputRow, isArabic && { flexDirection: 'row-reverse' }]}>
@@ -1432,8 +1458,44 @@ export const AddTransactionModal = ({
                       </View>
                     </View>
                   )}
+                    </>
+                  )}
                 </View>
 
+                {/* Collapsible Manual Detailed Entry Accordion */}
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => setManualDetailsExpanded((v) => !v)}
+                  style={[
+                    {
+                      flexDirection: isArabic ? 'row-reverse' : 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingHorizontal: 14,
+                      paddingVertical: 12,
+                      borderRadius: 14,
+                      borderWidth: 1.5,
+                      borderColor: manualDetailsExpanded || editingTransaction ? '#059669' : '#CBD5E1',
+                      backgroundColor: manualDetailsExpanded || editingTransaction ? '#ECFDF5' : '#F8FAFC',
+                      marginBottom: 12,
+                    },
+                  ]}
+                >
+                  <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, isArabic && { flexDirection: 'row-reverse' }]}>
+                    <MaterialCommunityIcons name="playlist-edit" size={20} color="#059669" />
+                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#065F46' }}>
+                      {isArabic ? 'إدخال يدوي تفصيلي' : 'Detailed Manual Entry'}
+                    </Text>
+                  </View>
+                  <MaterialCommunityIcons
+                    name={manualDetailsExpanded || editingTransaction ? 'chevron-up' : 'chevron-down'}
+                    size={20}
+                    color="#059669"
+                  />
+                </TouchableOpacity>
+
+                {(manualDetailsExpanded || Boolean(editingTransaction)) && (
+                  <>
                 {/* Amount Input */}
                 <View style={styles.amountInputContainer}>
                   <TextInput
@@ -1659,6 +1721,8 @@ export const AddTransactionModal = ({
                     </Text>
                   </TouchableOpacity>
                 </View>
+                  </>
+                )}
               </>
             )}
 
@@ -2219,11 +2283,11 @@ const styles = StyleSheet.create({
   },
   modeTabsRow: {
     flexDirection: 'row',
-    backgroundColor: COLORS.surfaceSecondary,
+    backgroundColor: 'transparent',
     borderRadius: 14,
-    padding: 3,
+    padding: 2,
     marginBottom: 16,
-    gap: 3,
+    gap: 6,
   },
   modeTab: {
     flex: 1,
@@ -2232,6 +2296,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 8,
     borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
+    backgroundColor: 'transparent',
     gap: 4,
   },
   activeExpenseTab: {
