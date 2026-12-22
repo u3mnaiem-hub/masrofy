@@ -18,6 +18,7 @@ import { TransactionItem } from '../components/TransactionItem';
 import { AddTransactionModal } from '../components/AddTransactionModal';
 import { getCategoryById, getPaymentMethodById } from '../constants/categories';
 import { saveExcelToChosenFolder, shareExcelFile } from '../utils/excelHelper';
+import { computeCardDuesList } from '../utils/cardDuesHelper';
 
 export const HistoryScreen = () => {
   const {
@@ -31,6 +32,8 @@ export const HistoryScreen = () => {
     allPaymentMethods,
     isCreditCardMethod,
     getAccountById,
+    carryOvers,
+    customAccounts,
     archivedMonths,
     deleteArchivedMonth,
     updateArchivedMonthDates,
@@ -46,6 +49,8 @@ export const HistoryScreen = () => {
   const [activeTab, setActiveTab] = useState('current');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState('all'); // 'all', 'expense', 'cards', 'income'
+  const [cardsSubFilter, setCardsSubFilter] = useState('payments'); // 'payments' | 'dues'
+  const [cardsChoiceModalVisible, setCardsChoiceModalVisible] = useState(false);
 
   // Modal to inspect & edit a selected archived month's dates and transactions
   const [selectedArchiveId, setSelectedArchiveId] = useState(null);
@@ -89,19 +94,35 @@ export const HistoryScreen = () => {
     );
   };
 
-  // Filtered transactions for CURRENT month (always sorted newest-first)
+  // Compute unpaid & partially paid credit card dues sorted oldest-to-newest
+  const cardDuesData = useMemo(() => {
+    return computeCardDuesList({
+      transactions,
+      carryOvers,
+      customAccounts,
+      isCreditCardMethod,
+    });
+  }, [transactions, carryOvers, customAccounts, isCreditCardMethod]);
+
+  const cardPaymentsCount = useMemo(() => {
+    return transactions.filter((t) => t.type === 'cc_pyd' || t.categoryId === 'cc_pyd').length;
+  }, [transactions]);
+
+  // Filtered transactions for CURRENT month (newest-first, except card dues which are oldest-first)
   const filteredList = useMemo(() => {
-    return transactions.filter((t) => {
+    const baseList =
+      filterType === 'cards' && cardsSubFilter === 'dues'
+        ? cardDuesData.duesList
+        : transactions;
+
+    return baseList.filter((t) => {
       if (filterType === 'expense') {
         if (t.type === 'income' || t.type === 'switch' || t.categoryId === 'switch') return false;
       } else if (filterType === 'cards') {
-        const isCardTx =
-          (isCreditCardMethod && isCreditCardMethod(t.paymentMethod)) ||
-          t.paymentMethod === 'cc_ar' ||
-          t.paymentMethod === 'cc_ca' ||
-          t.type === 'cc_pyd' ||
-          t.categoryId === 'cc_pyd';
-        if (!isCardTx) return false;
+        if (cardsSubFilter === 'payments') {
+          if (t.type !== 'cc_pyd' && t.categoryId !== 'cc_pyd') return false;
+        }
+        // When cardsSubFilter === 'dues', baseList already contains unpaid/partially paid card purchases sorted oldest-first
       } else if (filterType === 'income') {
         if (t.type !== 'income' && t.categoryId !== 'incomings') return false;
       }
@@ -114,21 +135,28 @@ export const HistoryScreen = () => {
         const matchCategory = (category.displayName || '').toLowerCase().includes(query);
         const matchPayment = (payment?.displayName || '').toLowerCase().includes(query);
         const matchAmount = t.amount.toString().includes(query);
-        return matchNote || matchCategory || matchPayment || matchAmount;
+        const matchRemaining = t._remainingDue != null && t._remainingDue.toString().includes(query);
+        return matchNote || matchCategory || matchPayment || matchAmount || matchRemaining;
       }
 
       return true;
     });
-  }, [transactions, filterType, searchQuery, language]);
+  }, [transactions, filterType, cardsSubFilter, cardDuesData, searchQuery, language]);
 
   // Total for current filtered results (excluding internal switch transfers)
   const totalAmount = useMemo(() => {
+    if (filterType === 'cards' && cardsSubFilter === 'dues') {
+      return filteredList.reduce((acc, t) => acc + (parseFloat(t._remainingDue ?? t.amount) || 0), 0);
+    }
+    if (filterType === 'cards' && cardsSubFilter === 'payments') {
+      return filteredList.reduce((acc, t) => acc + (parseFloat(t.amount) || 0), 0);
+    }
     return filteredList.reduce((acc, t) => {
       const amt = parseFloat(t.amount) || 0;
       if (t.type === 'switch' || t.categoryId === 'switch') return acc;
       return t.type === 'income' ? acc + amt : acc - amt;
     }, 0);
-  }, [filteredList]);
+  }, [filteredList, filterType, cardsSubFilter]);
 
   // Filtered transactions for SELECTED ARCHIVED month
   const selectedArchiveFilteredTxs = useMemo(() => {
@@ -181,7 +209,11 @@ export const HistoryScreen = () => {
       >
         <Text style={[styles.headerTitle, isDarkMode && { color: themeColors.textPrimary }]}>
           {activeTab === 'current'
-            ? isArabic ? 'سجل المعاملات (من الأحدث للأقدم)' : 'Transaction History (Newest First)'
+            ? filterType === 'cards' && cardsSubFilter === 'dues'
+              ? isArabic ? 'مستحقات الكروت (من الأقدم للأحدث)' : 'Card Dues (Oldest First)'
+              : filterType === 'cards' && cardsSubFilter === 'payments'
+                ? isArabic ? 'سجل تسديد الكروت (من الأحدث للأقدم)' : 'Card Payments (Newest First)'
+                : isArabic ? 'سجل المعاملات (من الأحدث للأقدم)' : 'Transaction History (Newest First)'
             : isArabic ? 'أرشيف الشهور السابقة (History File) 📁' : 'Past Months Archive (History File) 📁'}
         </Text>
       </View>
@@ -266,10 +298,14 @@ export const HistoryScreen = () => {
 
               <TouchableOpacity
                 style={[styles.filterChip, filterType === 'cards' && styles.expenseChipActive]}
-                onPress={() => setFilterType('cards')}
+                onPress={() => setCardsChoiceModalVisible(true)}
               >
                 <Text style={[styles.filterText, filterType === 'cards' && styles.filterTextActive]}>
-                  {isArabic ? 'الكروت 💳' : 'Cards 💳'}
+                  {filterType === 'cards'
+                    ? cardsSubFilter === 'dues'
+                      ? (isArabic ? 'الكروت: مستحقات ⏳' : 'Cards: Dues ⏳')
+                      : (isArabic ? 'الكروت: تسديد 💳' : 'Cards: Paid 💳')
+                    : (isArabic ? 'الكروت 💳' : 'Cards 💳')}
                 </Text>
               </TouchableOpacity>
 
@@ -287,13 +323,31 @@ export const HistoryScreen = () => {
           {/* Summary Info */}
           <View style={[styles.summaryRow, isArabic && { flexDirection: 'row-reverse' }]}>
             <Text style={styles.countText}>
-              {isArabic ? `العدد: ${filteredList.length} معاملة (الأحدث بأعلى)` : `Showing: ${filteredList.length} (Newest at top)`}
+              {filterType === 'cards' && cardsSubFilter === 'dues'
+                ? (isArabic ? `العدد: ${filteredList.length} معاملة (الأقدم بأعلى)` : `Showing: ${filteredList.length} (Oldest at top)`)
+                : filterType === 'cards' && cardsSubFilter === 'payments'
+                  ? (isArabic ? `العدد: ${filteredList.length} عملية تسديد (الأحدث بأعلى)` : `Showing: ${filteredList.length} payments (Newest at top)`)
+                  : (isArabic ? `العدد: ${filteredList.length} معاملة (الأحدث بأعلى)` : `Showing: ${filteredList.length} (Newest at top)`)}
             </Text>
-            <Text style={styles.sumText}>
-              {isArabic ? 'الصافي: ' : 'Net: '}
-              {totalAmount >= 0 ? '+' : ''}{formatAmount(totalAmount)} {currency.symbol}
+            <Text style={[styles.sumText, filterType === 'cards' && cardsSubFilter === 'dues' && { color: '#B45309' }]}>
+              {filterType === 'cards' && cardsSubFilter === 'dues'
+                ? `${isArabic ? 'المستحق: ' : 'Due: '}${formatAmount(totalAmount)} ${currency.symbol}`
+                : filterType === 'cards' && cardsSubFilter === 'payments'
+                  ? `${isArabic ? 'المسدد: ' : 'Paid: '}${formatAmount(totalAmount)} ${currency.symbol}`
+                  : `${isArabic ? 'الصافي: ' : 'Net: '}${totalAmount >= 0 ? '+' : ''}${formatAmount(totalAmount)} ${currency.symbol}`}
             </Text>
           </View>
+
+          {filterType === 'cards' && cardsSubFilter === 'dues' && cardDuesData.totalCarryoverRemaining > 0 && (
+            <View style={[styles.carryoverNoticeBox, isArabic && { flexDirection: 'row-reverse' }]}>
+              <MaterialCommunityIcons name="history" size={16} color="#B45309" />
+              <Text style={[styles.carryoverNoticeText, isArabic && { textAlign: 'right' }]}>
+                {isArabic
+                  ? `رصيد مرحل غير مسدد من شهر سابق: ${formatAmount(cardDuesData.totalCarryoverRemaining)} ${currency.symbol} (إجمالي المستحقات الكلي: ${formatAmount(cardDuesData.totalDuesOverall)} ${currency.symbol})`
+                  : `Unpaid carry-over from previous month: ${formatAmount(cardDuesData.totalCarryoverRemaining)} ${currency.symbol} (Total due: ${formatAmount(cardDuesData.totalDuesOverall)} ${currency.symbol})`}
+              </Text>
+            </View>
+          )}
 
           {/* Bidirectional (Vertical + Horizontal) Scrollable Transactions List */}
           <ScrollView
@@ -657,6 +711,106 @@ export const HistoryScreen = () => {
         editingTransaction={editingTransaction}
         onClose={() => setEditingTransaction(null)}
       />
+
+      {/* Cards Filter Choice Modal: Payments vs Dues */}
+      <Modal
+        visible={cardsChoiceModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCardsChoiceModalVisible(false)}
+      >
+        <TouchableOpacity
+          activeOpacity={1}
+          style={styles.choiceModalBackdrop}
+          onPress={() => setCardsChoiceModalVisible(false)}
+        >
+          <TouchableOpacity
+            activeOpacity={1}
+            style={[
+              styles.choiceModalCard,
+              isDarkMode && { backgroundColor: themeColors.surface, borderColor: themeColors.border },
+            ]}
+            onPress={() => {}}
+          >
+            <View style={[styles.choiceModalHeader, isArabic && { flexDirection: 'row-reverse' }]}>
+              <MaterialCommunityIcons name="credit-card-multiple-outline" size={22} color={themeColors.primary} />
+              <Text style={[styles.choiceModalTitle, isDarkMode && { color: themeColors.textPrimary }]}>
+                {isArabic ? 'اختر نوع سجلات الكروت' : 'Choose Card Records Type'}
+              </Text>
+            </View>
+            <Text style={[styles.choiceModalSub, isDarkMode && { color: themeColors.textSecondary }, isArabic && { textAlign: 'right' }]}>
+              {isArabic
+                ? 'ما السجلات التي تريد عرضها الآن؟'
+                : 'Which card records would you like to view?'}
+            </Text>
+
+            <TouchableOpacity
+              style={[
+                styles.choiceOptionBtn,
+                filterType === 'cards' && cardsSubFilter === 'payments' && styles.choiceOptionBtnSelectedGreen,
+                isArabic && { flexDirection: 'row-reverse' },
+              ]}
+              activeOpacity={0.8}
+              onPress={() => {
+                setCardsSubFilter('payments');
+                setFilterType('cards');
+                setCardsChoiceModalVisible(false);
+              }}
+            >
+              <View style={[styles.choiceOptionIconWrap, { backgroundColor: '#DCFCE7' }]}>
+                <MaterialCommunityIcons name="credit-card-check-outline" size={22} color="#15803D" />
+              </View>
+              <View style={[styles.choiceOptionTextWrap, isArabic && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.choiceOptionTitle, isDarkMode && { color: themeColors.textPrimary }]}>
+                  {isArabic ? 'سجلات تسديد الكروت' : 'Card Payment Records'}
+                </Text>
+                <Text style={[styles.choiceOptionDesc, isDarkMode && { color: themeColors.textSecondary }, isArabic && { textAlign: 'right' }]}>
+                  {isArabic
+                    ? `عمليات السداد المسجلة (${cardPaymentsCount}) • من الأحدث للأقدم`
+                    : `Recorded card payments (${cardPaymentsCount}) • Newest first`}
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.choiceOptionBtn,
+                filterType === 'cards' && cardsSubFilter === 'dues' && styles.choiceOptionBtnSelectedAmber,
+                isArabic && { flexDirection: 'row-reverse' },
+              ]}
+              activeOpacity={0.8}
+              onPress={() => {
+                setCardsSubFilter('dues');
+                setFilterType('cards');
+                setCardsChoiceModalVisible(false);
+              }}
+            >
+              <View style={[styles.choiceOptionIconWrap, { backgroundColor: '#FEF3C7' }]}>
+                <MaterialCommunityIcons name="credit-card-clock-outline" size={22} color="#B45309" />
+              </View>
+              <View style={[styles.choiceOptionTextWrap, isArabic && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.choiceOptionTitle, isDarkMode && { color: themeColors.textPrimary }]}>
+                  {isArabic ? 'سجلات مستحقات الكروت' : 'Card Dues Records'}
+                </Text>
+                <Text style={[styles.choiceOptionDesc, isDarkMode && { color: themeColors.textSecondary }, isArabic && { textAlign: 'right' }]}>
+                  {isArabic
+                    ? `غير المسددة أو المسددة جزئياً (${cardDuesData.duesList.length}) • من الأقدم للأحدث`
+                    : `Unpaid or partially paid (${cardDuesData.duesList.length}) • Oldest first`}
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.choiceCancelBtn}
+              onPress={() => setCardsChoiceModalVisible(false)}
+            >
+              <Text style={styles.choiceCancelBtnText}>
+                {isArabic ? 'إلغاء' : 'Cancel'}
+              </Text>
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -979,5 +1133,107 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '800',
+  },
+  carryoverNoticeBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginBottom: 10,
+    gap: 6,
+  },
+  carryoverNoticeText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#92400E',
+    lineHeight: 16,
+  },
+  choiceModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  choiceModalCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    gap: 10,
+  },
+  choiceModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  choiceModalTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+  },
+  choiceModalSub: {
+    fontSize: 12.5,
+    color: COLORS.textSecondary,
+    marginBottom: 2,
+  },
+  choiceOptionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+  },
+  choiceOptionBtnSelectedGreen: {
+    borderColor: '#22C55E',
+    backgroundColor: '#F0FDF4',
+  },
+  choiceOptionBtnSelectedAmber: {
+    borderColor: '#F59E0B',
+    backgroundColor: '#FFFBEB',
+  },
+  choiceOptionIconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choiceOptionTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  choiceOptionTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+  },
+  choiceOptionDesc: {
+    fontSize: 11.5,
+    color: COLORS.textSecondary,
+    fontWeight: '600',
+  },
+  choiceCancelBtn: {
+    marginTop: 4,
+    paddingVertical: 10,
+    borderRadius: 12,
+    alignItems: 'center',
+    backgroundColor: '#F1F5F9',
+  },
+  choiceCancelBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
   },
 });

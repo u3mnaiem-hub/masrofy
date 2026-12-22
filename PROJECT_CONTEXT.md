@@ -47,6 +47,7 @@
   - `node -e "const fs=require('fs'),p=require('@babel/parser'); ..."`
 
 ## 6. Changelog
+- **2026-12-22 (local):** Added Cards filter choice modal in `HistoryScreen.js` (Card Payment Records `cc_pyd` vs. Card Dues Records), with `src/utils/cardDuesHelper.js` calculating unpaid/partially paid remaining balances oldest-first (FIFO after carryover), partial-due display & `سداد المتبقي` support in `TransactionItem.js` and `ExpenseContext.js`, plus `__tests__/cardDuesHelper.test.mjs`.
 - **2026-12-15 (local):** Replaced `expo-av` (which crashed on RN `0.88.1` Fabric) with native Fresco animated GIF (`assets/glass-bg-anim.gif`, `expo.gif.enabled=true`, `opacity: 0.58`, `scale: 1.12`) inside `HeroGlassCard` (`CrystalGlassCard.js`).
 - **2026-12-14 (local):** Expanded `smartVoiceFlow.js` Egyptian Arabic vocabulary across all categories (including `نيفين`/`NVN`, `ملابس`/`فسحة` -> `misc`, `أدوية`/`علاج`/`دكتور`/`أشعة`/`تحاليل` -> `mdsn`, `بنزين`/`أوبر`/`تاكسي`/`مواصلات` -> `trns`, `خضروات`/`بطيخ`/`فراولة`/`جبنة`/`أوردر`/`السلطان أيوب` -> `food`).
 - **2026-12-14 (local):** Switched `AddTransactionModal.js` follow-up slot answers (`awaitingSlot`) to instant `startSingleShotVoiceListening` with `12s` TTS fallback delay so first voice reply is accepted immediately, and expanded `smartVoiceFlow.js` Egyptian Arabic vocabulary (fuel, fruits, groceries, maintenance, bills, medical, personal).

@@ -29,6 +29,11 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
   const isCcPaid = item.type === 'cc_pyd' || item.categoryId === 'cc_pyd';
   const isCcPurchase = !isIncome && !isSwitch && !isCcPaid && (isCreditCardMethod ? isCreditCardMethod(item.paymentMethod) : (item.paymentMethod === 'cc_ar' || item.paymentMethod === 'cc_ca'));
   const grace = isCcPurchase ? getGracePeriodStats(item.date, item.dueDate) : null;
+  const hasDueBreakdown = typeof item._remainingDue === 'number';
+  const isPartiallyPaid = hasDueBreakdown && !!item._isPartiallyPaid;
+  const displayAmount = hasDueBreakdown ? item._remainingDue : item.amount;
+  const originalAmount = hasDueBreakdown ? (item._originalAmount ?? item.amount) : item.amount;
+  const paidAmount = hasDueBreakdown ? (item._paidAmount || 0) : 0;
 
   let paymentLabel = payment?.displayName || item.paymentMethod;
   if (isCcPaid) {
@@ -53,24 +58,27 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
     const cardObj = getAccountById ? getAccountById(item.paymentMethod) : null;
     const cardName = cardObj?.displayName || item.paymentMethod;
     const txTitle = item.note || category.displayName;
+    const settleAmount = hasDueBreakdown ? displayAmount : item.amount;
 
     Alert.alert(
-      isArabic ? 'سداد معاملة كارت الائتمان 💳' : 'Settle Credit Card Transaction 💳',
       isArabic
-        ? `المعاملة: ${txTitle}\nالقيمة: ${formatAmount(item.amount)} ${currency.symbol}\nالكارت: ${cardName}\n\nاختر الحساب المراد خصم مبلغ السداد منه:`
-        : `Transaction: ${txTitle}\nAmount: ${formatAmount(item.amount)} ${currency.symbol}\nCard: ${cardName}\n\nSelect source account:`,
+        ? (isPartiallyPaid ? 'سداد المتبقي من المعاملة 💳' : 'سداد معاملة كارت الائتمان 💳')
+        : (isPartiallyPaid ? 'Settle Remaining Balance 💳' : 'Settle Credit Card Transaction 💳'),
+      isArabic
+        ? `المعاملة: ${txTitle}\n${isPartiallyPaid ? `إجمالي المعاملة: ${formatAmount(originalAmount)} ${currency.symbol}\nالمسدد سابقاً: ${formatAmount(paidAmount)} ${currency.symbol}\nالفارق المتبقي للسداد: ${formatAmount(settleAmount)} ${currency.symbol}` : `القيمة: ${formatAmount(settleAmount)} ${currency.symbol}`}\nالكارت: ${cardName}\n\nاختر الحساب المراد خصم مبلغ السداد منه:`
+        : `Transaction: ${txTitle}\n${isPartiallyPaid ? `Original: ${formatAmount(originalAmount)} ${currency.symbol}\nAlready Paid: ${formatAmount(paidAmount)} ${currency.symbol}\nRemaining Due: ${formatAmount(settleAmount)} ${currency.symbol}` : `Amount: ${formatAmount(settleAmount)} ${currency.symbol}`}\nCard: ${cardName}\n\nSelect source account:`,
       [
         { text: isArabic ? 'إلغاء' : 'Cancel', style: 'cancel' },
         {
           text: isArabic ? 'خصم من البنك (DC) 🏦' : 'Pay from DC Bank 🏦',
           onPress: async () => {
             if (settleCreditCardTransaction) {
-              await settleCreditCardTransaction(item, 'dc');
+              await settleCreditCardTransaction(item, 'dc', hasDueBreakdown ? settleAmount : null);
               Alert.alert(
                 isArabic ? 'تم السداد بنجاح 🎉' : 'Settled Successfully 🎉',
                 isArabic
-                  ? `تم تسجيل سداد بقيمة ${formatAmount(item.amount)} ${currency.symbol} مخصومة من البنك (DC) وتخفيض مديونية البطاقة فورياً.`
-                  : `Payment of ${formatAmount(item.amount)} ${currency.symbol} recorded from DC Bank.`
+                  ? `تم تسجيل سداد بقيمة ${formatAmount(settleAmount)} ${currency.symbol} مخصومة من البنك (DC) وتخفيض مديونية البطاقة فورياً.`
+                  : `Payment of ${formatAmount(settleAmount)} ${currency.symbol} recorded from DC Bank.`
               );
             }
           },
@@ -79,12 +87,12 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
           text: isArabic ? 'خصم من الكاش (Cash) 💵' : 'Pay from Cash 💵',
           onPress: async () => {
             if (settleCreditCardTransaction) {
-              await settleCreditCardTransaction(item, 'csh');
+              await settleCreditCardTransaction(item, 'csh', hasDueBreakdown ? settleAmount : null);
               Alert.alert(
                 isArabic ? 'تم السداد بنجاح 🎉' : 'Settled Successfully 🎉',
                 isArabic
-                  ? `تم تسجيل سداد بقيمة ${formatAmount(item.amount)} ${currency.symbol} مخصومة من الكاش وتخفيض مديونية البطاقة فورياً.`
-                  : `Payment of ${formatAmount(item.amount)} ${currency.symbol} recorded from Cash.`
+                  ? `تم تسجيل سداد بقيمة ${formatAmount(settleAmount)} ${currency.symbol} مخصومة من الكاش وتخفيض مديونية البطاقة فورياً.`
+                  : `Payment of ${formatAmount(settleAmount)} ${currency.symbol} recorded from Cash.`
               );
             }
           },
@@ -190,6 +198,17 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
           </Text>
         )}
 
+        {isPartiallyPaid && (
+          <View style={[styles.partialBadge, isArabic && { flexDirection: 'row-reverse' }]}>
+            <MaterialCommunityIcons name="progress-clock" size={11} color="#B45309" />
+            <Text style={styles.partialBadgeText} numberOfLines={2}>
+              {isArabic
+                ? `مدفوع جزئياً: ${formatAmount(paidAmount)} من ${formatAmount(originalAmount)} • المتبقي: ${formatAmount(displayAmount)}`
+                : `Partial: ${formatAmount(paidAmount)} / ${formatAmount(originalAmount)} • Due: ${formatAmount(displayAmount)}`}
+            </Text>
+          </View>
+        )}
+
         {item.receiptUri && (
           <TouchableOpacity
             onPress={() => setReceiptPreviewVisible(true)}
@@ -234,7 +253,9 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
               >
                 <MaterialCommunityIcons name="credit-card-check-outline" size={13} color={isDarkMode ? themeColors.primary : '#1D4ED8'} />
                 <Text style={[styles.settleButtonText, isDarkMode && { color: themeColors.primary }]}>
-                  {isArabic ? 'سداد المعاملة 💳' : 'Settle 💳'}
+                  {isArabic
+                    ? (isPartiallyPaid ? 'سداد المتبقي 💳' : 'سداد المعاملة 💳')
+                    : (isPartiallyPaid ? 'Settle Remaining 💳' : 'Settle 💳')}
                 </Text>
               </TouchableOpacity>
             )}
@@ -255,10 +276,15 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
               },
             ]}
           >
-            {isIncome ? '+' : '-'} {formatAmount(item.amount)}
+            {isIncome ? '+' : '-'} {formatAmount(displayAmount)}
           </Text>
           <Text style={[styles.currencySymbol, isDarkMode && { color: themeColors.textMuted }]}>{currency.symbol}</Text>
         </View>
+        {isPartiallyPaid && (
+          <Text style={styles.remainingHintText}>
+            {isArabic ? 'المتبقي' : 'Left'}
+          </Text>
+        )}
 
         {/* Action buttons: Edit + Delete */}
         <View style={[styles.actionButtonsRow, isArabic && { flexDirection: 'row-reverse' }]}>
@@ -443,5 +469,30 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: '700',
     color: '#15803D',
+  },
+  partialBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    marginTop: 3,
+    gap: 4,
+    maxWidth: '100%',
+  },
+  partialBadgeText: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: '#92400E',
+    flexShrink: 1,
+  },
+  remainingHintText: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: '#B45309',
+    marginTop: 1,
   },
 });

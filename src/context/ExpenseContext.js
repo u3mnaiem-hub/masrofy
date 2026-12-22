@@ -1005,25 +1005,33 @@ export const ExpenseProvider = ({ children }) => {
   };
 
   // Directly settle a specific credit card transaction by creating a cc_pyd transaction and marking tx as paid
-  const settleCreditCardTransaction = async (targetTx, sourceAccount = 'dc') => {
+  const settleCreditCardTransaction = async (targetTx, sourceAccount = 'dc', customAmount = null) => {
     if (!targetTx) return false;
-    const amt = parseFloat(targetTx.amount) || 0;
+    const fullAmt = parseFloat(targetTx.amount) || 0;
+    const amt =
+      customAmount != null && parseFloat(customAmount) > 0
+        ? Math.min(fullAmt, parseFloat(customAmount))
+        : fullAmt;
     if (amt <= 0) return false;
 
     const targetCard = targetTx.paymentMethod || 'cc_ar';
     const cardAcc = getAccountById ? getAccountById(targetCard) : null;
     const cardTitle = cardAcc?.displayName || targetCard;
+    const isPartialSettle =
+      targetTx._remainingDue != null
+        ? amt < parseFloat(targetTx._remainingDue) - 0.009
+        : amt < fullAmt - 0.009;
 
     const payTx = {
       id: 'tx_pay_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
       type: 'cc_pyd',
       categoryId: 'cc_pyd',
-      amount: amt,
+      amount: Math.round(amt * 100) / 100,
       paymentMethod: sourceAccount,
       targetCard: targetCard,
       note: language === 'ar'
-        ? `سداد معاملة: ${targetTx.note || targetTx.categoryId} (${cardTitle})`
-        : `Settled tx: ${targetTx.note || targetTx.categoryId} (${cardTitle})`,
+        ? `${isPartialSettle ? 'سداد جزئي لمعاملة' : 'سداد معاملة'}: ${targetTx.note || targetTx.categoryId} (${cardTitle})`
+        : `${isPartialSettle ? 'Partial settlement' : 'Settled tx'}: ${targetTx.note || targetTx.categoryId} (${cardTitle})`,
       date: new Date().toISOString().split('T')[0],
       settledTxId: targetTx.id,
       createdAt: Date.now(),
@@ -1033,10 +1041,10 @@ export const ExpenseProvider = ({ children }) => {
       t.id === targetTx.id
         ? {
             ...t,
-            isPaid: true,
-            paidAt: new Date().toISOString(),
+            isPaid: !isPartialSettle,
+            paidAt: !isPartialSettle ? new Date().toISOString() : t.paidAt || null,
             paidFromAccount: sourceAccount,
-            settledWithTxId: payTx.id,
+            settledWithTxId: !isPartialSettle ? payTx.id : t.settledWithTxId || null,
           }
         : t
     );
