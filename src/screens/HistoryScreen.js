@@ -301,19 +301,19 @@ export const HistoryScreen = () => {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.filterChip, filterType === 'expense' && styles.expenseChipActive]}
+                style={[styles.filterChipCompact, filterType === 'expense' && styles.expenseChipActive]}
                 onPress={() => setFilterType('expense')}
               >
-                <Text style={[styles.filterText, filterType === 'expense' && styles.filterTextActive]}>
+                <Text style={[styles.filterTextCompact, filterType === 'expense' && styles.filterTextActive]}>
                   {isArabic ? 'مصروفات 🔻' : 'Expenses 🔻'}
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.filterChip, filterType === 'cards' && styles.expenseChipActive]}
+                style={[styles.filterChipCompact, filterType === 'cards' && styles.expenseChipActive]}
                 onPress={() => setCardsChoiceModalVisible(true)}
               >
-                <Text style={[styles.filterText, filterType === 'cards' && styles.filterTextActive]}>
+                <Text style={[styles.filterTextCompact, filterType === 'cards' && styles.filterTextActive]}>
                   {filterType === 'cards'
                     ? cardsSubFilter === 'dues'
                       ? (isArabic ? 'الكروت: مستحقات ⏳' : 'Cards: Dues ⏳')
@@ -323,10 +323,10 @@ export const HistoryScreen = () => {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.filterChip, filterType === 'income' && styles.incomeChipActive]}
+                style={[styles.filterChipCompact, filterType === 'income' && styles.incomeChipActive]}
                 onPress={() => setFilterType('income')}
               >
-                <Text style={[styles.filterText, filterType === 'income' && styles.filterTextActive]}>
+                <Text style={[styles.filterTextCompact, filterType === 'income' && styles.filterTextActive]}>
                   {isArabic ? 'الوارد 🔺' : 'Income 🔺'}
                 </Text>
               </TouchableOpacity>
@@ -927,12 +927,21 @@ const styles = StyleSheet.create({
   },
   filterRow: {
     flexDirection: 'row',
-    gap: 8,
+    alignItems: 'center',
+    gap: 5,
   },
   filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 7.5,
     borderRadius: 12,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  filterChipCompact: {
+    paddingHorizontal: 8,
+    paddingVertical: 6.5,
+    borderRadius: 10,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -951,6 +960,11 @@ const styles = StyleSheet.create({
   },
   filterText: {
     fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  filterTextCompact: {
+    fontSize: 10.5,
     fontWeight: '600',
     color: COLORS.textSecondary,
   },
