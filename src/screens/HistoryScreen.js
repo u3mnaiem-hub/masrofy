@@ -162,13 +162,17 @@ export const HistoryScreen = () => {
   const selectedArchiveFilteredTxs = useMemo(() => {
     if (!selectedArchive || !selectedArchive.transactions) return [];
     if (!archiveSearch.trim()) return selectedArchive.transactions;
-    const q = archiveSearch.trim().toLowerCase();
+    const query = archiveSearch.trim().toLowerCase();
     return selectedArchive.transactions.filter((t) => {
-      const matchNote = (t.note || '').toLowerCase().includes(q);
-      const matchAmt = (t.amount || '').toString().includes(q);
-      return matchNote || matchAmt;
+      const category = getCategory ? getCategory(t.categoryId) : getCategoryById(t.categoryId, language);
+      const payment = getAccountById ? getAccountById(t.paymentMethod) : getPaymentMethodById(t.paymentMethod, language);
+      const matchNote = (t.note || '').toLowerCase().includes(query);
+      const matchCategory = (category?.displayName || '').toLowerCase().includes(query);
+      const matchPayment = (payment?.displayName || '').toLowerCase().includes(query);
+      const matchAmount = (t.amount ?? '').toString().includes(query);
+      return matchNote || matchCategory || matchPayment || matchAmount;
     });
-  }, [selectedArchive, archiveSearch]);
+  }, [selectedArchive, archiveSearch, getCategory, getAccountById, language]);
 
   const handleDeleteArchive = (item) => {
     Alert.alert(
@@ -640,7 +644,11 @@ export const HistoryScreen = () => {
               <MaterialCommunityIcons name="magnify" size={20} color={COLORS.textSecondary} />
               <TextInput
                 style={[styles.searchInput, isArabic ? { marginRight: 8, marginLeft: 0 } : { marginLeft: 8 }]}
-                placeholder={isArabic ? 'ابحث في معاملات هذا الشهر...' : 'Search inside this archived month...'}
+                placeholder={
+                  isArabic
+                    ? 'ابحث بالبند، الوصف، أو المبلغ...'
+                    : 'Search by category, note, or amount...'
+                }
                 placeholderTextColor={COLORS.textMuted}
                 value={archiveSearch}
                 onChangeText={setArchiveSearch}
@@ -671,7 +679,21 @@ export const HistoryScreen = () => {
                 <TransactionItem
                   key={item.id}
                   item={item}
-                  onEdit={(tx) => setArchiveTxModal({ mode: 'edit', tx })}
+                  onEdit={(tx) => {
+                    Alert.alert(
+                      isArabic ? 'تحذير: تعديل بيان مالي مؤرشف ⚠️' : 'Warning: Editing Archived Record ⚠️',
+                      isArabic
+                        ? 'هذا البيان المالي ينتمي إلى شهر مؤرشف. هذا التعديل يتم على مسؤوليتك، وسيُكتب في وصف المعاملة تاريخ التعديل تلقائياً.\n\nهل تريد المتابعة؟'
+                        : 'This financial record belongs to an archived month. This edit is at your own responsibility, and the edit date will be recorded in the transaction description.\n\nDo you want to continue?',
+                      [
+                        { text: isArabic ? 'إلغاء' : 'Cancel', style: 'cancel' },
+                        {
+                          text: isArabic ? 'متابعة على مسؤوليتي' : 'Continue',
+                          onPress: () => setArchiveTxModal({ mode: 'edit', tx }),
+                        },
+                      ]
+                    );
+                  }}
                   onDelete={(tx) => {
                     if (selectedArchive) {
                       deleteArchivedTransaction(selectedArchive.id, tx.id);
@@ -696,7 +718,19 @@ export const HistoryScreen = () => {
             onCustomSubmit={async (payload, editedTx) => {
               if (!selectedArchive) return;
               if (editedTx && editedTx.id) {
-                await updateArchivedTransaction(selectedArchive.id, editedTx.id, payload);
+                const now = new Date();
+                const editDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                const auditStamp = isArabic ? `عدل بتاريخ ${editDateStr}` : `Edited on ${editDateStr}`;
+                const rawNote = (payload.note || '').trim();
+                const stampedNote = rawNote.includes(auditStamp)
+                  ? rawNote
+                  : rawNote
+                    ? `${rawNote} (${auditStamp})`
+                    : auditStamp;
+                await updateArchivedTransaction(selectedArchive.id, editedTx.id, {
+                  ...payload,
+                  note: stampedNote,
+                });
               } else {
                 await addArchivedTransaction(selectedArchive.id, payload);
               }

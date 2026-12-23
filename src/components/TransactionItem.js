@@ -186,8 +186,30 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
 
         <View style={[styles.metaRow, isArabic && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.dateText, isDarkMode && { color: themeColors.textMuted }]}>{dateTimeText}</Text>
-          <View style={[styles.dot, isDarkMode && { backgroundColor: themeColors.border }]} />
-          <Text style={[styles.paymentMethodText, isDarkMode && { color: themeColors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit={true} minimumFontScale={0.75}>{paymentLabel}</Text>
+        </View>
+
+        <View
+          style={[
+            styles.paymentBadge,
+            isDarkMode && { backgroundColor: themeColors.surfaceSecondary, borderColor: themeColors.border },
+            isArabic && { flexDirection: 'row-reverse' },
+          ]}
+        >
+          <MaterialCommunityIcons
+            name={isSwitch ? 'swap-horizontal' : item.paymentMethod === 'csh' ? 'cash' : 'credit-card-outline'}
+            size={12}
+            color={isDarkMode ? themeColors.primary : '#1E3A8A'}
+          />
+          <Text
+            style={[
+              styles.paymentMethodText,
+              isDarkMode && { color: themeColors.textPrimary },
+              isArabic && { textAlign: 'right' },
+            ]}
+            numberOfLines={2}
+          >
+            {paymentLabel}
+          </Text>
         </View>
 
         {grace && (
@@ -381,11 +403,25 @@ const styles = StyleSheet.create({
     borderRadius: 1.5,
     backgroundColor: '#CBD5E1',
   },
+  paymentBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 6,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    maxWidth: '100%',
+  },
   paymentMethodText: {
-    fontSize: 9.5,
-    color: COLORS.primaryDark,
-    fontWeight: '600',
+    fontSize: 11,
+    color: '#1E3A8A',
+    fontWeight: '700',
     flexShrink: 1,
+    lineHeight: 15,
   },
   graceText: {
     fontSize: 9,

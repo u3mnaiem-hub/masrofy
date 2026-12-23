@@ -765,7 +765,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
                             {formatAmount(balances.startDc)} {currency.symbol}
                           </Text>
                           <Text style={[styles.startItemLbl, isDarkMode && { color: themeColors.textSecondary }]}>
-                            {isArabic ? 'DC / حساب بنكي' : 'DC / Bank Account'}
+                            {isArabic ? 'حساب جاري العربي' : 'Arab Bank Current'}
                           </Text>
                         </View>
 

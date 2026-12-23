@@ -123,7 +123,7 @@ export const ManageBanksModal = ({ visible, onClose }) => {
   const builtInBankCards = [
     {
       id: 'dc',
-      title: isArabic ? 'DC / حساب بنكي (أساسي)' : 'DC / Bank Account (Default)',
+      title: isArabic ? 'حساب جاري العربي (أساسي)' : 'Arab Bank Current Account (Default)',
       isCredit: false,
       linkedLabel: isArabic ? 'جاري' : 'Current',
       subText: isArabic

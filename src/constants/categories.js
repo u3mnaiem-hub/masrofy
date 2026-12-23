@@ -160,11 +160,11 @@ export const PAYMENT_METHODS = [
   },
   {
     id: 'dc',
-    name: 'DC / Bank Account 💳',
-    nameAr: 'DC / حساب بنكي 💳',
+    name: 'Arab Bank Current Account 💳',
+    nameAr: 'حساب جاري العربي 💳',
     icon: 'credit-card',
-    shortName: 'DC',
-    shortNameAr: 'حساب بنكي',
+    shortName: 'Arab Bank Current',
+    shortNameAr: 'حساب جاري العربي',
   },
   {
     id: 'cc_ca',

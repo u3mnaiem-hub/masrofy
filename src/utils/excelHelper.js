@@ -41,7 +41,7 @@ export const generateAllRecordsExcelBase64 = ({
       return isArabic ? (customPm.nameAr || customPm.name) : (customPm.name || customPm.nameAr);
     }
     if (pmId === 'csh') return 'كاش';
-    if (pmId === 'dc') return 'DC / حساب بنكي';
+    if (pmId === 'dc') return 'حساب جاري العربي';
     if (pmId === 'cc_ar') return 'البنك العربي (CC AR)';
     if (pmId === 'cc_ca') return 'كريدي أجريكول (CC CA)';
     return pmId || '';
