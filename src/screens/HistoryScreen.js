@@ -581,7 +581,7 @@ export const HistoryScreen = () => {
                 activeOpacity={0.8}
               >
                 <MaterialCommunityIcons name="calendar-edit" size={16} color="#1D4ED8" />
-                <Text style={[styles.archiveActionChipText, { color: '#1D4ED8' }]}>
+                <Text style={[styles.archiveActionChipText, { color: '#1D4ED8' }]} numberOfLines={2}>
                   {isArabic ? 'تعديل تواريخ الشهر' : 'Edit Month Dates'}
                 </Text>
               </TouchableOpacity>
@@ -592,7 +592,7 @@ export const HistoryScreen = () => {
                 activeOpacity={0.8}
               >
                 <MaterialCommunityIcons name="plus-circle-outline" size={16} color="#065F46" />
-                <Text style={[styles.archiveActionChipText, { color: '#065F46' }]}>
+                <Text style={[styles.archiveActionChipText, { color: '#065F46' }]} numberOfLines={2}>
                   {isArabic ? 'إضافة معاملة للأرشيف' : 'Add Transaction'}
                 </Text>
               </TouchableOpacity>
@@ -665,8 +665,8 @@ export const HistoryScreen = () => {
             <View style={[styles.summaryRow, isArabic && { flexDirection: 'row-reverse' }]}>
               <Text style={styles.countText}>
                 {isArabic
-                  ? `العدد: ${selectedArchiveFilteredTxs.length} معاملة (اضغط تعديل أو حذف على أي معاملة)`
-                  : `Showing: ${selectedArchiveFilteredTxs.length} (Edit or delete any record)`}
+                  ? `العدد: ${selectedArchiveFilteredTxs.length} معاملة`
+                  : `Showing: ${selectedArchiveFilteredTxs.length}`}
               </Text>
               <Text style={styles.sumText}>
                 {isArabic ? 'الاستهلاك: ' : 'Spent: '}
@@ -1122,6 +1122,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    minHeight: 42,
     paddingVertical: 9,
     paddingHorizontal: 10,
     borderRadius: 11,
@@ -1130,6 +1131,9 @@ const styles = StyleSheet.create({
   archiveActionChipText: {
     fontSize: 12,
     fontWeight: '800',
+    textAlign: 'center',
+    flexShrink: 1,
+    includeFontPadding: false,
   },
   archiveDatesEditBox: {
     backgroundColor: '#F8FAFC',
