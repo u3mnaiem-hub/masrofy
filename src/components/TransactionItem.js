@@ -5,7 +5,7 @@ import { COLORS, SHADOWS } from '../constants/theme';
 import { getCategoryById, getPaymentMethodById } from '../constants/categories';
 import { useExpense, getGracePeriodStats } from '../context/ExpenseContext';
 
-export const TransactionItem = ({ item, onEdit, onDelete }) => {
+export const TransactionItem = ({ item, onEdit, onDelete, dueStatus = null, hideSettleAction = false }) => {
   const [receiptPreviewVisible, setReceiptPreviewVisible] = useState(false);
   const {
     deleteTransaction,
@@ -30,10 +30,24 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
   const isCcPurchase = !isIncome && !isSwitch && !isCcPaid && (isCreditCardMethod ? isCreditCardMethod(item.paymentMethod) : (item.paymentMethod === 'cc_ar' || item.paymentMethod === 'cc_ca'));
   const grace = isCcPurchase ? getGracePeriodStats(item.date, item.dueDate) : null;
   const hasDueBreakdown = typeof item._remainingDue === 'number';
-  const isPartiallyPaid = hasDueBreakdown && !!item._isPartiallyPaid;
+  const effectiveDue = hasDueBreakdown
+    ? {
+        originalAmount: item._originalAmount ?? item.amount,
+        paidAmount: item._paidAmount || 0,
+        remainingDue: item._remainingDue,
+        isPaid: item._remainingDue <= 0.009,
+        isPartiallyPaid: !!item._isPartiallyPaid,
+        isAutoSettled: false,
+      }
+    : dueStatus;
+  const isSettled = !!(item.isPaid || effectiveDue?.isPaid);
+  const isAutoSettled = !item.isPaid && !!effectiveDue?.isAutoSettled;
+  const isPartiallyPaid = !isSettled && !!effectiveDue?.isPartiallyPaid;
+  const hasPartialBreakdown = isPartiallyPaid && typeof effectiveDue?.remainingDue === 'number';
   const displayAmount = hasDueBreakdown ? item._remainingDue : item.amount;
-  const originalAmount = hasDueBreakdown ? (item._originalAmount ?? item.amount) : item.amount;
-  const paidAmount = hasDueBreakdown ? (item._paidAmount || 0) : 0;
+  const originalAmount = effectiveDue ? (effectiveDue.originalAmount ?? item.amount) : item.amount;
+  const paidAmount = effectiveDue ? (effectiveDue.paidAmount || 0) : 0;
+  const remainingDueAmount = effectiveDue ? (effectiveDue.remainingDue ?? item.amount) : item.amount;
 
   let paymentLabel = payment?.displayName || item.paymentMethod;
   if (isCcPaid) {
@@ -58,7 +72,7 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
     const cardObj = getAccountById ? getAccountById(item.paymentMethod) : null;
     const cardName = cardObj?.displayName || item.paymentMethod;
     const txTitle = item.note || category.displayName;
-    const settleAmount = hasDueBreakdown ? displayAmount : item.amount;
+    const settleAmount = hasPartialBreakdown || hasDueBreakdown ? remainingDueAmount : item.amount;
 
     Alert.alert(
       isArabic
@@ -73,7 +87,7 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
           text: isArabic ? 'خصم من البنك (DC) 🏦' : 'Pay from DC Bank 🏦',
           onPress: async () => {
             if (settleCreditCardTransaction) {
-              await settleCreditCardTransaction(item, 'dc', hasDueBreakdown ? settleAmount : null);
+              await settleCreditCardTransaction(item, 'dc', hasPartialBreakdown || hasDueBreakdown ? settleAmount : null);
               Alert.alert(
                 isArabic ? 'تم السداد بنجاح 🎉' : 'Settled Successfully 🎉',
                 isArabic
@@ -87,7 +101,7 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
           text: isArabic ? 'خصم من الكاش (Cash) 💵' : 'Pay from Cash 💵',
           onPress: async () => {
             if (settleCreditCardTransaction) {
-              await settleCreditCardTransaction(item, 'csh', hasDueBreakdown ? settleAmount : null);
+              await settleCreditCardTransaction(item, 'csh', hasPartialBreakdown || hasDueBreakdown ? settleAmount : null);
               Alert.alert(
                 isArabic ? 'تم السداد بنجاح 🎉' : 'Settled Successfully 🎉',
                 isArabic
@@ -102,6 +116,16 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
   };
 
   const handleUnsettlePress = () => {
+    if (isAutoSettled) {
+      Alert.alert(
+        isArabic ? 'مسددة تلقائياً ✓' : 'Covered by Card Payments ✓',
+        isArabic
+          ? `هذه المعاملة مغطاة بالفعل بقيمة ${formatAmount(originalAmount)} ${currency.symbol} من خلال دفعات سداد الكارت العامة المسجلة (من الأقدم للأحدث).\n\nلتعديل حالة السداد يمكنك مراجعة أو تعديل دفعة السداد من «سجلات تسديد الكروت».`
+          : `This purchase (${formatAmount(originalAmount)} ${currency.symbol}) is already covered by your general card payments (oldest-first).\n\nTo change this, review or edit the payment in Card Payment Records.`,
+        [{ text: isArabic ? 'حسناً' : 'OK' }]
+      );
+      return;
+    }
     Alert.alert(
       isArabic ? 'معاملة مسددة ✓' : 'Settled Transaction ✓',
       isArabic
@@ -220,13 +244,13 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
           </Text>
         )}
 
-        {isPartiallyPaid && (
+        {isPartiallyPaid && !hideSettleAction && (
           <View style={[styles.partialBadge, isArabic && { flexDirection: 'row-reverse' }]}>
             <MaterialCommunityIcons name="progress-clock" size={11} color="#B45309" />
             <Text style={styles.partialBadgeText} numberOfLines={2}>
               {isArabic
-                ? `مدفوع جزئياً: ${formatAmount(paidAmount)} من ${formatAmount(originalAmount)} • المتبقي: ${formatAmount(displayAmount)}`
-                : `Partial: ${formatAmount(paidAmount)} / ${formatAmount(originalAmount)} • Due: ${formatAmount(displayAmount)}`}
+                ? `مدفوع جزئياً: ${formatAmount(paidAmount)} من ${formatAmount(originalAmount)} • المتبقي: ${formatAmount(remainingDueAmount)}`
+                : `Partial: ${formatAmount(paidAmount)} / ${formatAmount(originalAmount)} • Due: ${formatAmount(remainingDueAmount)}`}
             </Text>
           </View>
         )}
@@ -254,9 +278,9 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
           </TouchableOpacity>
         )}
 
-        {isCcPurchase && (
+        {isCcPurchase && !hideSettleAction && (
           <View style={[styles.settleActionRow, isArabic && { flexDirection: 'row-reverse' }]}>
-            {item.isPaid ? (
+            {isSettled ? (
               <TouchableOpacity
                 style={[styles.settledBadge, isDarkMode && { backgroundColor: themeColors.primaryLight, borderColor: 'rgba(0, 230, 118, 0.35)' }, isArabic && { flexDirection: 'row-reverse' }]}
                 onPress={handleUnsettlePress}
@@ -302,7 +326,7 @@ export const TransactionItem = ({ item, onEdit, onDelete }) => {
           </Text>
           <Text style={[styles.currencySymbol, isDarkMode && { color: themeColors.textMuted }]}>{currency.symbol}</Text>
         </View>
-        {isPartiallyPaid && (
+        {isPartiallyPaid && hasDueBreakdown && (
           <Text style={styles.remainingHintText}>
             {isArabic ? 'المتبقي' : 'Left'}
           </Text>

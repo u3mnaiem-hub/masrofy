@@ -236,6 +236,7 @@ const STOP_TOKENS = new Set([
   'و', 'في', 'من', 'علي', 'عن', 'الي', 'ب', 'ل', 'ك', 'مصروف', 'مصاريف',
   'بند', 'جنيه', 'جنيهات', 'ج', 'م', 'صرفت', 'دفعت', 'سجل', 'حساب', 'كارت',
   'بنك', 'كاش', 'نقدي', 'ائتمان', 'كريديت', 'ديبت', 'فيزا',
+  'انستاباي', 'انستا', 'باي', 'instapay',
 ]);
 
 /**
@@ -420,7 +421,7 @@ export const matchBankAccountFromText = (spokenText, paymentMethods = []) => {
   });
   if (byName) return byName;
 
-  if (accounts.length === 1 && /حساب|بنك|ديبت|ديبيت|خصم|انستاباي|فيزا|debit|bank|dc/i.test(normLower)) {
+  if (accounts.length === 1 && /حساب|بنك|ديبت|ديبيت|خصم|انستاباي|انستا\s*باي|انستباي|انستابي|فيزا|instapay|insta\s*pay|debit|bank|dc/i.test(normLower)) {
     return accounts[0];
   }
   return null;
@@ -466,7 +467,7 @@ export const parseSpokenExpense = (sentence = '', categories = [], paymentMethod
     const mentionsGenericCredit =
       /كريديت|كريدت|كريديت كارد|كارت ائتمان|كارت ايتمان|كارت الائتمان|كارت اتمان|بطاقه ائتمان|بطاقه ايتمان|ائتمان|ايتمان|اتمان|credit card|credit/i.test(s);
     const mentionsBankOrDebit =
-      /حساب بنكي|حساب البنك|الحساب البنكي|من البنك|بنكي|حساب|بنك|ديبت|ديبيت|خصم مباشر|انستاباي|فيزا|\bdc\b|debit|bank/i.test(
+      /حساب بنكي|حساب البنك|الحساب البنكي|من البنك|بنكي|حساب|بنك|ديبت|ديبيت|خصم مباشر|انستاباي|انستا\s*باي|انستباي|انستابي|instapay|insta\s*pay|فيزا|\bdc\b|debit|bank/i.test(
         s
       );
 
@@ -484,7 +485,7 @@ export const parseSpokenExpense = (sentence = '', categories = [], paymentMethod
         explicitBank &&
         (bankAccounts.length === 1 ||
           explicitBank.id !== 'dc' ||
-          /dc|ديبت|انستاباي|الحساب البنكي|حساب بنكي/.test(s))
+          /dc|ديبت|انستاباي|انستا\s*باي|انستباي|انستابي|instapay|insta\s*pay|الحساب البنكي|حساب بنكي/.test(s))
       ) {
         if (bankAccounts.length > 1) {
           // Only resolve if user explicitly named one of the bank accounts
@@ -535,7 +536,7 @@ export const parseSpokenExpense = (sentence = '', categories = [], paymentMethod
   const cleanedNote = raw
     .replace(/[٠-٩۰-۹\d]+(?:\.\d+)?/g, '')
     .replace(
-      /(?:جنيه|جنية|ج\.م|صرفت|دفعت|ادفع|سجل|مصروف|من|في|على|عبر|بـ|كاش|نقدي|نقدا|كريديت كارد|كريديت|كريدت|كارت ائتمان|بطاقة ائتمان|ائتمان|حساب بنكي|الحساب البنكي|فيزا|ديبت|ديبيت|انستاباي|إنستاباي|بنك|كارت|العربي|أجريكول|اجريكول|كريدي)/gi,
+      /(?:جنيه|جنية|ج\.م|صرفت|دفعت|ادفع|سجل|مصروف|من|في|على|عبر|بـ|كاش|نقدي|نقدا|كريديت كارد|كريديت|كريدت|كارت ائتمان|بطاقة ائتمان|ائتمان|حساب بنكي|الحساب البنكي|فيزا|ديبت|ديبيت|انستا\s*باي|إنستا\s*باي|انستاباي|إنستاباي|انستباي|انستابي|instapay|insta\s*pay|بنك|كارت|العربي|أجريكول|اجريكول|كريدي)/gi,
       ' '
     )
     .replace(/\s+/g, ' ')

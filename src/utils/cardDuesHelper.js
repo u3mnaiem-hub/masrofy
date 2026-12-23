@@ -150,6 +150,7 @@ export const computeCardDuesList = ({
 
   // Step 4: Allocate remaining unlinked payments FIFO (oldest to newest) per card
   const duesList = [];
+  const statusByTxId = {};
   let totalRemainingFromTxs = 0;
 
   ccPurchases.forEach((tx) => {
@@ -170,6 +171,18 @@ export const computeCardDuesList = ({
       }
     }
 
+    const isPaidByCalc = remaining <= 0.009;
+    const isPartiallyPaid = !isPaidByCalc && paidAmount > 0.009;
+
+    statusByTxId[tx.id] = {
+      originalAmount,
+      paidAmount,
+      remainingDue: remaining,
+      isPaid: isPaidByCalc,
+      isPartiallyPaid,
+      isAutoSettled: isPaidByCalc && !tx.isPaid,
+    };
+
     if (remaining > 0.009) {
       totalRemainingFromTxs = round2(totalRemainingFromTxs + remaining);
       duesList.push({
@@ -177,13 +190,14 @@ export const computeCardDuesList = ({
         _originalAmount: originalAmount,
         _paidAmount: paidAmount,
         _remainingDue: remaining,
-        _isPartiallyPaid: paidAmount > 0.009,
+        _isPartiallyPaid: isPartiallyPaid,
       });
     }
   });
 
   return {
     duesList,
+    statusByTxId,
     totalRemainingFromTxs,
     carryoverRemainingByCard,
     totalCarryoverRemaining,

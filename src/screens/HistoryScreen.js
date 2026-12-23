@@ -378,6 +378,7 @@ export const HistoryScreen = () => {
                     <TransactionItem
                       key={item.id}
                       item={item}
+                      dueStatus={cardDuesData.statusByTxId?.[item.id] || null}
                       onEdit={(selectedTx) => setEditingTransaction(selectedTx)}
                     />
                   ))
@@ -689,6 +690,7 @@ export const HistoryScreen = () => {
                 <TransactionItem
                   key={item.id}
                   item={item}
+                  hideSettleAction={true}
                   onEdit={(tx) => {
                     Alert.alert(
                       isArabic ? 'تحذير: تعديل بيان مالي مؤرشف ⚠️' : 'Warning: Editing Archived Record ⚠️',
