@@ -174,6 +174,15 @@ export const HistoryScreen = () => {
     });
   }, [selectedArchive, archiveSearch, getCategory, getAccountById, language]);
 
+  // Net total for filtered archived month transactions (excluding internal switch transfers)
+  const selectedArchiveFilteredNet = useMemo(() => {
+    return selectedArchiveFilteredTxs.reduce((acc, t) => {
+      const amt = parseFloat(t.amount) || 0;
+      if (t.type === 'switch' || t.categoryId === 'switch') return acc;
+      return t.type === 'income' ? acc + amt : acc - amt;
+    }, 0);
+  }, [selectedArchiveFilteredTxs]);
+
   const handleDeleteArchive = (item) => {
     Alert.alert(
       isArabic ? 'حذف هذا الشهر من الأرشيف' : 'Delete Archived Month',
@@ -669,8 +678,9 @@ export const HistoryScreen = () => {
                   : `Showing: ${selectedArchiveFilteredTxs.length}`}
               </Text>
               <Text style={styles.sumText}>
-                {isArabic ? 'الاستهلاك: ' : 'Spent: '}
-                {formatAmount(selectedArchive?.balancesSummary?.totalExpense ?? selectedArchive?.realTotalSpent ?? 0)} {currency.symbol}
+                {archiveSearch.trim()
+                  ? `${isArabic ? 'الصافي: ' : 'Net: '}${selectedArchiveFilteredNet >= 0 ? '+' : ''}${formatAmount(selectedArchiveFilteredNet)} ${currency.symbol}`
+                  : `${isArabic ? 'الاستهلاك: ' : 'Spent: '}${formatAmount(selectedArchive?.balancesSummary?.totalExpense ?? selectedArchive?.realTotalSpent ?? 0)} ${currency.symbol}`}
               </Text>
             </View>
 
