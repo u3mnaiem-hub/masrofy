@@ -27,6 +27,9 @@ export const TransactionItem = ({ item, onEdit, onDelete, dueStatus = null, hide
   const payment = getAccountById ? getAccountById(item.paymentMethod) : getPaymentMethodById(item.paymentMethod, language);
   const isSwitch = item.type === 'switch' || item.categoryId === 'switch';
   const isCcPaid = item.type === 'cc_pyd' || item.categoryId === 'cc_pyd';
+  const isInlineBankBadge = !isSwitch && !isCcPaid && item.paymentMethod === 'dc';
+  const isInlineCashBadge = !isSwitch && !isCcPaid && item.paymentMethod === 'csh';
+  const hasInlinePaymentBadge = isInlineBankBadge || isInlineCashBadge;
   const isCcPurchase = !isIncome && !isSwitch && !isCcPaid && (isCreditCardMethod ? isCreditCardMethod(item.paymentMethod) : (item.paymentMethod === 'cc_ar' || item.paymentMethod === 'cc_ca'));
   const grace = isCcPurchase ? getGracePeriodStats(item.date, item.dueDate) : null;
   const hasDueBreakdown = typeof item._remainingDue === 'number';
@@ -198,9 +201,35 @@ export const TransactionItem = ({ item, onEdit, onDelete, dueStatus = null, hide
 
       {/* Main Details (Flexible middle column, never overlaps) */}
       <View style={[styles.detailsContainer, isArabic ? { alignItems: 'flex-end', marginRight: 10 } : { alignItems: 'flex-start', marginLeft: 10 }]}>
-        <Text style={[styles.categoryName, isDarkMode && { color: themeColors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit={true} minimumFontScale={0.8}>
-          {category.displayName}
-        </Text>
+        <View style={[styles.categoryTitleRow, isArabic && { flexDirection: 'row-reverse' }]}>
+          <Text style={[styles.categoryName, isDarkMode && { color: themeColors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit={true} minimumFontScale={0.8}>
+            {category.displayName}
+          </Text>
+
+          {hasInlinePaymentBadge && (
+            <View
+              style={[
+                isInlineBankBadge ? styles.paymentBadgeDcInline : styles.paymentBadgeCashInline,
+                isArabic && { flexDirection: 'row-reverse' },
+              ]}
+            >
+              <MaterialCommunityIcons
+                name={isInlineCashBadge ? 'cash' : 'bank-outline'}
+                size={isInlineBankBadge ? 11 : 10}
+                color={isInlineBankBadge ? '#FFFFFF' : '#5C4033'}
+              />
+              <Text
+                style={[
+                  isInlineBankBadge ? styles.paymentMethodTextDcInline : styles.paymentMethodTextCashInline,
+                  isArabic && { textAlign: 'right' },
+                ]}
+                numberOfLines={1}
+              >
+                {paymentLabel}
+              </Text>
+            </View>
+          )}
+        </View>
 
         {item.note ? (
           <Text style={[styles.noteText, isDarkMode && { color: themeColors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit={true} minimumFontScale={0.8}>
@@ -212,29 +241,31 @@ export const TransactionItem = ({ item, onEdit, onDelete, dueStatus = null, hide
           <Text style={[styles.dateText, isDarkMode && { color: themeColors.textMuted }]}>{dateTimeText}</Text>
         </View>
 
-        <View
-          style={[
-            styles.paymentBadge,
-            isDarkMode && { backgroundColor: themeColors.surfaceSecondary, borderColor: themeColors.border },
-            isArabic && { flexDirection: 'row-reverse' },
-          ]}
-        >
-          <MaterialCommunityIcons
-            name={isSwitch ? 'swap-horizontal' : item.paymentMethod === 'csh' ? 'cash' : 'credit-card-outline'}
-            size={12}
-            color={isDarkMode ? themeColors.primary : '#1E3A8A'}
-          />
-          <Text
+        {!hasInlinePaymentBadge && (
+          <View
             style={[
-              styles.paymentMethodText,
-              isDarkMode && { color: themeColors.textPrimary },
-              isArabic && { textAlign: 'right' },
+              styles.paymentBadge,
+              isDarkMode && { backgroundColor: themeColors.surfaceSecondary, borderColor: themeColors.border },
+              isArabic && { flexDirection: 'row-reverse' },
             ]}
-            numberOfLines={2}
           >
-            {paymentLabel}
-          </Text>
-        </View>
+            <MaterialCommunityIcons
+              name={isSwitch ? 'swap-horizontal' : item.paymentMethod === 'csh' ? 'cash' : 'credit-card-outline'}
+              size={12}
+              color={isDarkMode ? themeColors.primary : '#1E3A8A'}
+            />
+            <Text
+              style={[
+                styles.paymentMethodText,
+                isDarkMode && { color: themeColors.textPrimary },
+                isArabic && { textAlign: 'right' },
+              ]}
+              numberOfLines={2}
+            >
+              {paymentLabel}
+            </Text>
+          </View>
+        )}
 
         {grace && (
           <Text style={styles.graceText} numberOfLines={1} adjustsFontSizeToFit={true} minimumFontScale={0.75}>
@@ -400,10 +431,18 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
   },
+  categoryTitleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 10,
+    maxWidth: '100%',
+  },
   categoryName: {
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.textPrimary,
+    flexShrink: 1,
   },
   noteText: {
     fontSize: 10.5,
@@ -446,6 +485,42 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     flexShrink: 1,
     lineHeight: 15,
+  },
+  paymentBadgeDcInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3.5,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 5,
+    backgroundColor: '#1E3A5F',
+    borderWidth: 1,
+    borderColor: '#0F2744',
+    flexShrink: 1,
+  },
+  paymentMethodTextDcInline: {
+    fontSize: 9,
+    color: '#FFFFFF',
+    fontWeight: '700',
+    lineHeight: 12.5,
+  },
+  paymentBadgeCashInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 5.5,
+    paddingVertical: 2,
+    borderRadius: 5,
+    backgroundColor: '#F5EBD6',
+    borderWidth: 1,
+    borderColor: '#D6C096',
+    flexShrink: 1,
+  },
+  paymentMethodTextCashInline: {
+    fontSize: 8.5,
+    color: '#5C4033',
+    fontWeight: '700',
+    lineHeight: 11.5,
   },
   graceText: {
     fontSize: 9,
