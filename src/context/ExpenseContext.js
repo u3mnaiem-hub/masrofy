@@ -1418,6 +1418,7 @@ export const ExpenseProvider = ({ children }) => {
     let ccArPurchases = 0;
     let ccArPaid = 0;
     let realTotalSpent = 0;
+    let nonSwitchOutflow = 0;
 
     const isDcDeleted = deletedAccountIds.includes('dc');
     const isCcArDeleted = deletedAccountIds.includes('cc_ar');
@@ -1526,9 +1527,16 @@ export const ExpenseProvider = ({ children }) => {
 
       // Handle Credit Card Payment
       if (tx.type === 'cc_pyd' || tx.categoryId === 'cc_pyd') {
-        if (tx.paymentMethod === 'dc') dcOut += amt;
-        else if (tx.paymentMethod === 'csh') cshOut += amt;
-        else if (customDebitMap[tx.paymentMethod]) customDebitMap[tx.paymentMethod].out += amt;
+        if (tx.paymentMethod === 'dc') {
+          dcOut += amt;
+          if (!isDcDeleted) nonSwitchOutflow += amt;
+        } else if (tx.paymentMethod === 'csh') {
+          cshOut += amt;
+          nonSwitchOutflow += amt;
+        } else if (customDebitMap[tx.paymentMethod]) {
+          customDebitMap[tx.paymentMethod].out += amt;
+          nonSwitchOutflow += amt;
+        }
 
         if (tx.targetCard && customCreditMap[tx.targetCard]) {
           customCreditMap[tx.targetCard].paid += amt;
@@ -1559,10 +1567,13 @@ export const ExpenseProvider = ({ children }) => {
 
       if (tx.paymentMethod === 'csh') {
         cshOut += amt;
+        nonSwitchOutflow += amt;
       } else if (tx.paymentMethod === 'dc') {
         dcOut += amt;
+        if (!isDcDeleted) nonSwitchOutflow += amt;
       } else if (customDebitMap[tx.paymentMethod]) {
         customDebitMap[tx.paymentMethod].out += amt;
+        nonSwitchOutflow += amt;
       } else if (tx.paymentMethod === 'cc_ca') {
         ccCaPurchases += amt;
         const effectiveDue = tx.dueDate || getCreditCardDueDate(tx.date);
@@ -1648,11 +1659,11 @@ export const ExpenseProvider = ({ children }) => {
     const totalCcDebt = totalCcDueThisMonth + totalCcDueNextMonth;
     const totalCcPaid = ccCaPaid + ccArPaid + customCcPaidTotal;
 
-    // Net Cash + Bank Outflow (excluding internal 'switch' transfers that cancel out +2000/-2000, and subtracting incoming deposits)
-    const netCashAndDcOutflow = (isDcDeleted ? 0 : (dcOut - dcIn)) + (cshOut + baselineCshAdj - cshIn);
-
-    // Total Outflow / Total Obligations
-    const totalOutflow = netCashAndDcOutflow + totalCcDebt;
+    // Total Outflow / Total Obligations:
+    // Actual cash/bank outflows (expenses + CC payments) + remaining CC debts.
+    // NEVER subtract incoming deposits (income) so adding income never turns "المبلغ المنصرف" negative,
+    // and NEVER include internal 'switch' transfers.
+    const totalOutflow = Math.max(0, nonSwitchOutflow + baselineCshAdj + totalCcDebt);
 
     // Net available money left after clearing cards
     const totalStartedWith = effStartDc + (parseFloat(startBalances.csh) || 0) + customDebitTotalStart;
