@@ -23,7 +23,9 @@ const LINKED_ACCOUNT_TYPES = [
 
 export const ManageBanksModal = ({ visible, onClose }) => {
   const {
-    customAccounts,
+      alertPrefs,
+      updateAlertPrefs,
+      customAccounts,
     deletedAccountIds,
     balances,
     addCustomAccount,
@@ -119,11 +121,27 @@ export const ManageBanksModal = ({ visible, onClose }) => {
     return isArabic ? found.labelAr : found.labelEn;
   };
 
+  const defaultDebitCardId = alertPrefs?.defaultDebitCardId || null;
+  const defaultCreditCardId = alertPrefs?.defaultCreditCardId || null;
+
+  const handleToggleDefault = (cardId, isCredit) => {
+    if (!updateAlertPrefs) return;
+    if (isCredit) {
+      updateAlertPrefs({
+        defaultCreditCardId: defaultCreditCardId === cardId ? null : cardId,
+      });
+    } else {
+      updateAlertPrefs({
+        defaultDebitCardId: defaultDebitCardId === cardId ? null : cardId,
+      });
+    }
+  };
+
   // Active built-in bank cards (excluding Cash wallet which stays as cash pocket)
   const builtInBankCards = [
     {
       id: 'dc',
-      title: isArabic ? 'حساب جاري العربي (أساسي)' : 'Arab Bank Current Account (Default)',
+      title: isArabic ? 'العربي DC (حساب جاري)' : 'Arab Bank DC (Current)',
       isCredit: false,
       linkedLabel: isArabic ? 'جاري' : 'Current',
       subText: isArabic
@@ -357,7 +375,11 @@ export const ManageBanksModal = ({ visible, onClose }) => {
               )}
             </View>
 
-            {builtInBankCards.map((card) => (
+            {builtInBankCards.map((card) => {
+              const isDefault = card.isCredit
+                ? defaultCreditCardId === card.id
+                : defaultDebitCardId === card.id;
+              return (
               <View
                 key={card.id}
                 style={[styles.cardItem, isArabic && { flexDirection: 'row-reverse' }]}
@@ -379,16 +401,37 @@ export const ManageBanksModal = ({ visible, onClose }) => {
                   <Text style={styles.cardItemSub}>{card.subText}</Text>
                 </View>
                 <TouchableOpacity
+                  onPress={() => handleToggleDefault(card.id, card.isCredit)}
+                  style={[
+                    styles.defaultBtn,
+                    isDefault && styles.defaultBtnActive,
+                  ]}
+                  activeOpacity={0.75}
+                >
+                  <MaterialCommunityIcons
+                    name={isDefault ? 'star' : 'star-outline'}
+                    size={14}
+                    color={isDefault ? '#FFFFFF' : '#64748B'}
+                  />
+                  <Text style={[styles.defaultBtnText, isDefault && styles.defaultBtnTextActive]}>
+                    {isArabic ? (isDefault ? 'افتراضي' : 'تعيين') : (isDefault ? 'Default' : 'Set')}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
                   onPress={() => handleDeleteBuiltIn(card)}
                   style={styles.deleteBtn}
                 >
                   <MaterialCommunityIcons name="trash-can-outline" size={20} color="#DC2626" />
                 </TouchableOpacity>
               </View>
-            ))}
+              );
+            })}
 
             {(customAccounts || []).map((acc) => {
               const isCredit = acc.accountType === 'credit';
+              const isDefault = isCredit
+                ? defaultCreditCardId === acc.id
+                : defaultDebitCardId === acc.id;
               const linkedLbl = getLinkedLabel(acc.linkedAccountType || (isCredit ? 'credit' : 'current'));
               return (
                 <View
@@ -419,6 +462,23 @@ export const ManageBanksModal = ({ visible, onClose }) => {
                         : `Debit • ${linkedLbl} • Start: ${formatAmount(acc.startingBalance)} ${currency.symbol}`}
                     </Text>
                   </View>
+                  <TouchableOpacity
+                    onPress={() => handleToggleDefault(acc.id, isCredit)}
+                    style={[
+                      styles.defaultBtn,
+                      isDefault && styles.defaultBtnActive,
+                    ]}
+                    activeOpacity={0.75}
+                  >
+                    <MaterialCommunityIcons
+                      name={isDefault ? 'star' : 'star-outline'}
+                      size={14}
+                      color={isDefault ? '#FFFFFF' : '#64748B'}
+                    />
+                    <Text style={[styles.defaultBtnText, isDefault && styles.defaultBtnTextActive]}>
+                      {isArabic ? (isDefault ? 'افتراضي' : 'تعيين') : (isDefault ? 'Default' : 'Set')}
+                    </Text>
+                  </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => handleDeleteCustom(acc)}
                     style={styles.deleteBtn}
@@ -646,6 +706,30 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: COLORS.textSecondary,
     marginTop: 2,
+  },
+  defaultBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 5,
+    borderRadius: 8,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    marginHorizontal: 4,
+  },
+  defaultBtnActive: {
+    backgroundColor: '#1E3A8A',
+    borderColor: '#1E3A8A',
+  },
+  defaultBtnText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  defaultBtnTextActive: {
+    color: '#FFFFFF',
   },
   deleteBtn: {
     padding: 8,

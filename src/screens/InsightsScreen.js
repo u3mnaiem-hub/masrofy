@@ -222,7 +222,7 @@ export const InsightsScreen = () => {
       >
         <View style={{ alignItems: 'center', justifyContent: 'center', width: '100%' }}>
           <Text style={[styles.headerTitle, { textAlign: 'center', color: isDarkMode ? themeColors.primary : themeColors.primaryDark }]}>
-            {isArabic ? 'لوحة التحليلات الذكية (Insights 📊)' : 'Smart Insights Dashboard 📊'}
+            {isArabic ? 'لوحة التحليلات 📊' : 'Smart Insights Dashboard 📊'}
           </Text>
           <Text style={[styles.headerSub, { textAlign: 'center' }]}>
             {isArabic
@@ -279,8 +279,13 @@ export const InsightsScreen = () => {
                 <Text style={[styles.kpiVal, isDarkMode && { color: '#000000' }]}>
                   {formatAmount(balances.realTotalSpent)} {currency.symbol}
                 </Text>
-                <Text style={[styles.kpiLbl, isDarkMode && { color: '#000000' }]}>
-                  {isArabic ? 'المصروف الفعلي' : 'Actual Spent'}
+                <Text
+                  style={[styles.kpiLbl, { fontSize: 9.5, textAlign: 'center', lineHeight: 13 }, isDarkMode && { color: '#000000' }]}
+                  numberOfLines={2}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                >
+                  {isArabic ? 'المصروف الفعلي بدون احتساب ديون سابقة' : 'Actual Spent (excl. prior debt)'}
                 </Text>
               </CrystalGlassCard>
 
@@ -687,7 +692,7 @@ export const InsightsScreen = () => {
 
               <View style={[styles.top10Middle, isArabic && { alignItems: 'flex-end' }]}>
                 <Text style={[styles.top10Note, isDarkMode && { color: themeColors.textPrimary }]} numberOfLines={1}>
-                  {tx.note || tx.categoryId}
+                  {tx.note || (getCategory ? getCategory(tx.categoryId)?.displayName : tx.categoryId) || tx.categoryId}
                 </Text>
                 <Text style={[styles.top10Date, isDarkMode && { color: themeColors.textMuted }]}>{tx.date}</Text>
               </View>
@@ -724,10 +729,10 @@ export const InsightsScreen = () => {
                     ? `${formatAmount(balances.ccArCarryOverLeft)} مرحل + ${formatAmount(balances.ccArPurchasesDueThisMonth)} مشتريات مستحقة`
                     : `${formatAmount(balances.ccArCarryOverLeft)} carry-over + ${formatAmount(balances.ccArPurchasesDueThisMonth)} due purchases`}
                 </Text>
+                <Text style={[styles.billDue, { marginTop: 2, textAlign: isArabic ? 'right' : 'left' }, isDarkMode && { color: themeColors.textSecondary }]}>
+                  {isArabic ? `مستحق ${balances.currentMonthDueDate}` : `Due ${balances.currentMonthDueDate}`}
+                </Text>
               </View>
-              <Text style={[styles.billDue, isDarkMode && { color: themeColors.textSecondary }]}>
-                {isArabic ? `مستحق ${balances.currentMonthDueDate}` : `Due ${balances.currentMonthDueDate}`}
-              </Text>
               <Text style={[styles.billAmt, { color: isDarkMode ? themeColors.expense : '#DC2626' }, isArabic && { textAlign: 'left' }]}>
                 {formatAmount(balances.ccArDueThisMonth)} {currency.symbol}
               </Text>
@@ -743,10 +748,10 @@ export const InsightsScreen = () => {
                   <Text style={{ fontSize: 10, color: isDarkMode ? themeColors.textMuted : COLORS.textMuted }}>
                     {isArabic ? 'مشتريات تُسدد الشهر القادم' : 'Purchases due next month'}
                   </Text>
+                  <Text style={[styles.billDue, { marginTop: 2, textAlign: isArabic ? 'right' : 'left' }, isDarkMode && { color: themeColors.textSecondary }]}>
+                    {isArabic ? `مستحق ${balances.nextMonthDueDate}` : `Due ${balances.nextMonthDueDate}`}
+                  </Text>
                 </View>
-                <Text style={[styles.billDue, isDarkMode && { color: themeColors.textSecondary }]}>
-                  {isArabic ? `مستحق ${balances.nextMonthDueDate}` : `Due ${balances.nextMonthDueDate}`}
-                </Text>
                 <Text style={[styles.billAmt, { color: isDarkMode ? themeColors.warning : '#EA580C' }, isArabic && { textAlign: 'left' }]}>
                   {formatAmount(balances.ccArDueNextMonth)} {currency.symbol}
                 </Text>
@@ -763,10 +768,10 @@ export const InsightsScreen = () => {
                   <Text style={{ fontSize: 10, color: isDarkMode ? themeColors.textMuted : COLORS.textMuted }}>
                     {isArabic ? 'مشتريات الشهر السابق المستحقة هذا الشهر' : 'Previous month purchases due this month'}
                   </Text>
+                  <Text style={[styles.billDue, { marginTop: 2, textAlign: isArabic ? 'right' : 'left' }, isDarkMode && { color: themeColors.textSecondary }]}>
+                    {isArabic ? `مستحق ${balances.currentMonthDueDate}` : `Due ${balances.currentMonthDueDate}`}
+                  </Text>
                 </View>
-                <Text style={[styles.billDue, isDarkMode && { color: themeColors.textSecondary }]}>
-                  {isArabic ? `مستحق ${balances.currentMonthDueDate}` : `Due ${balances.currentMonthDueDate}`}
-                </Text>
                 <Text style={[styles.billAmt, { color: isDarkMode ? themeColors.expense : '#DC2626' }, isArabic && { textAlign: 'left' }]}>
                   {formatAmount(balances.ccCaDueThisMonth)} {currency.symbol}
                 </Text>
@@ -784,10 +789,10 @@ export const InsightsScreen = () => {
                     ? `مشتريات الشهر الحالي • تُسدد يوم 25 الشهر التالي`
                     : `Current month purchases • Due 25th next month`}
                 </Text>
+                <Text style={[styles.billDue, { marginTop: 2, textAlign: isArabic ? 'right' : 'left' }, isDarkMode && { color: themeColors.textSecondary }]}>
+                  {isArabic ? `مستحق ${balances.nextMonthDueDate}` : `Due ${balances.nextMonthDueDate}`}
+                </Text>
               </View>
-              <Text style={[styles.billDue, isDarkMode && { color: themeColors.textSecondary }]}>
-                {isArabic ? `مستحق ${balances.nextMonthDueDate}` : `Due ${balances.nextMonthDueDate}`}
-              </Text>
               <Text style={[styles.billAmt, { color: isDarkMode ? themeColors.warning : '#D97706' }, isArabic && { textAlign: 'left' }]}>
                 {formatAmount(balances.ccCaDueNextMonth)} {currency.symbol}
               </Text>
@@ -878,16 +883,28 @@ export const InsightsScreen = () => {
           {/* Live Credit Card Transactions List with Grace Period */}
           {ccTransactions.length > 0 && (
             <View style={{ marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: isDarkMode ? themeColors.border : '#E2E8F0' }}>
-              <Text
-                style={[
-                  { fontSize: 13, fontWeight: '800', color: isDarkMode ? themeColors.textPrimary : COLORS.textPrimary, marginBottom: 8 },
-                  isArabic && { textAlign: 'right' },
-                ]}
+              <View
+                style={{
+                  alignSelf: 'stretch',
+                  paddingVertical: 8,
+                  paddingHorizontal: 12,
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  borderColor: isDarkMode ? themeColors.border : '#BFDBFE',
+                  backgroundColor: isDarkMode ? themeColors.surfaceSecondary : '#EFF6FF',
+                  marginBottom: 8,
+                }}
               >
-                {isArabic
-                  ? `سجل معاملات الكروت وفترة السماح (${ccTransactions.length})`
-                  : `Credit Card Transactions & Grace Periods (${ccTransactions.length})`}
-              </Text>
+                <Text
+                  style={[
+                    { fontSize: 13, fontWeight: '800', color: isDarkMode ? themeColors.primary : '#1E3A8A', textAlign: isArabic ? 'right' : 'left' },
+                  ]}
+                >
+                  {isArabic
+                    ? `سجل معاملات الكروت وفترة السماح (${ccTransactions.length})`
+                    : `Credit Card Transactions & Grace Periods (${ccTransactions.length})`}
+                </Text>
+              </View>
               {ccTransactions.map((tx) => {
                 const isPaid = tx.type === 'cc_pyd' || tx.categoryId === 'cc_pyd';
                 const accObj = getAccountById

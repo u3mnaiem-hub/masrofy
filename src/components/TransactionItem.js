@@ -52,7 +52,11 @@ export const TransactionItem = ({ item, onEdit, onDelete, dueStatus = null, hide
   const paidAmount = effectiveDue ? (effectiveDue.paidAmount || 0) : 0;
   const remainingDueAmount = effectiveDue ? (effectiveDue.remainingDue ?? item.amount) : item.amount;
 
-  let paymentLabel = payment?.displayName || item.paymentMethod;
+  let paymentLabel = isInlineBankBadge
+    ? (payment?.displayShort || (isArabic ? 'العربي DC' : 'Arab Bank DC'))
+    : isInlineCashBadge
+    ? (payment?.displayShort || (isArabic ? 'كاش' : 'Cash'))
+    : (payment?.displayName || item.paymentMethod);
   if (isCcPaid) {
     const targetAcc = getAccountById && item.targetCard ? getAccountById(item.targetCard) : null;
     const targetName = targetAcc

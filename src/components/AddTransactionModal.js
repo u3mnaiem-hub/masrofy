@@ -562,6 +562,8 @@ export const AddTransactionModal = ({
       paymentMethods: pmList,
       currencySymbol: currency.symbol,
       autoSaveEnabled,
+      defaultDebitCardId: alertPrefs?.defaultDebitCardId || null,
+      defaultCreditCardId: alertPrefs?.defaultCreditCardId || null,
     });
 
     smartDraftRef.current = outcome.draft;
@@ -711,7 +713,10 @@ export const AddTransactionModal = ({
       speakWizardAndListen(prompt, 5500);
     } else if (voiceStep === 3) {
       // Step 3: Payment Method -> If generic credit card, ask for bank name (Step 4); otherwise save & finish!
-      const parsed = parseSpokenExpense(inputVal, categoriesList, pmList);
+      const parsed = parseSpokenExpense(inputVal, categoriesList, pmList, {
+        defaultDebitCardId: alertPrefs?.defaultDebitCardId || null,
+        defaultCreditCardId: alertPrefs?.defaultCreditCardId || null,
+      });
       if (parsed.needsBankName) {
         setVoiceStep(4);
         setVoiceStepInput('');

@@ -131,7 +131,7 @@ export const BalanceCard = ({
       ? [
           {
             id: 'dc',
-            title: isArabic ? 'حساب جاري العربي' : 'Arab Bank Current',
+            title: isArabic ? 'العربي DC' : 'Arab Bank DC',
             typeBadge: isArabic ? 'ديبيت • جاري' : 'DEBIT CARD',
             digits: '4532 •••• 8821',
             amount: balances.availDc,
@@ -1257,8 +1257,8 @@ export const BalanceCard = ({
             const totalDebitCount = (isDeleted('dc') ? 0 : 1) + (balances.customDebitCardsSummary || []).length;
             const dcTitle =
               totalDebitCount > 1
-                ? (isArabic ? `حساب جاري العربي (${totalDebitCount} كروت)` : `Arab Bank (${totalDebitCount} cards)`)
-                : (isArabic ? 'حساب جاري العربي' : 'Arab Bank Current');
+                ? (isArabic ? `حساب جاري (${totalDebitCount} كروت)` : `Current Account (${totalDebitCount} cards)`)
+                : (isArabic ? 'حساب جاري' : 'Current Account');
             const dcAmt = `${formatAmount((isDeleted('dc') ? 0 : (balances.availDc || 0)) + (balances.customDebitTotalAvail || 0))} ${currency.symbol}`;
             const dcSub = isArabic
               ? `بدأنا بـ ${formatAmount((isDeleted('dc') ? 0 : (balances.startDc || 0)) + (balances.customDebitTotalStart || 0))}`

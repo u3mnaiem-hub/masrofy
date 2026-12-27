@@ -391,7 +391,10 @@ export const matchCreditCardFromText = (spokenText, paymentMethods = []) => {
   if (/اجريكول|كريدي|كريدى|agricole|cc ca|cc_ca/i.test(normLower)) {
     return cards.find((c) => c.id === 'cc_ca') || cards[1] || null;
   }
-  if (/عربي|العربي|arab|cc ar|cc_ar/i.test(normLower)) {
+  if (/العربي\s*(?:كريديت|كريدت|ائتمان|ايتمان)|(?:كريديت|كريدت|ائتمان|ايتمان)\s*العربي|arab\s*credit|cc ar|cc_ar/i.test(normLower)) {
+    return cards.find((c) => c.id === 'cc_ar') || cards[0] || null;
+  }
+  if (/عربي|العربي|arab/i.test(normLower) && !/\bdc\b|دي\s*سي|جاري|ديبت|ديبيت|خصم/i.test(normLower)) {
     return cards.find((c) => c.id === 'cc_ar') || cards[0] || null;
   }
 
@@ -413,6 +416,21 @@ export const matchBankAccountFromText = (spokenText, paymentMethods = []) => {
   const byOrdinal = matchOrdinalSelection(normLower, accounts);
   if (byOrdinal) return byOrdinal;
 
+  // Explicit Arab Bank DC
+  if (/(?:العربي|عربي)\s*(?:dc|دي\s*سي)|\bdc\b|دي\s*سي/i.test(normLower)) {
+    const dcAcc = accounts.find((a) => a.id === 'dc');
+    if (dcAcc) return dcAcc;
+  }
+
+  // Explicit Meeza card
+  if (/ميزه|ميزة|الاهلي\s*ميزه|الاهلي\s*ميزة|meeza/i.test(normLower)) {
+    const meezaAcc = accounts.find((a) => {
+      const hay = normalizeArabicText(`${a.nameAr || ''} ${a.shortNameAr || ''} ${a.bankName || ''} ${a.name || ''}`).toLowerCase();
+      return hay.includes('ميزه') || hay.includes('meeza');
+    });
+    if (meezaAcc) return meezaAcc;
+  }
+
   const byName = accounts.find((a) => {
     const candidates = [a.nameAr, a.shortNameAr, a.name, a.shortName, a.bankName]
       .filter(Boolean)
@@ -432,7 +450,12 @@ export const matchBankAccountFromText = (spokenText, paymentMethods = []) => {
  * Dynamically uses ALL categories passed from the database.
  * NEVER guesses or defaults paymentMethod to cash — returns paymentStatus: 'missing' if omitted.
  */
-export const parseSpokenExpense = (sentence = '', categories = [], paymentMethods = []) => {
+export const parseSpokenExpense = (
+  sentence = '',
+  categories = [],
+  paymentMethods = [],
+  { defaultDebitCardId = null, defaultCreditCardId = null } = {}
+) => {
   const raw = String(sentence || '').trim();
   const norm = normalizeArabicText(raw);
   const s = norm.toLowerCase();
@@ -445,10 +468,11 @@ export const parseSpokenExpense = (sentence = '', categories = [], paymentMethod
   // 2. Match payment method — NEVER assume cash!
   let paymentMethod = null;
   let matchedPaymentMethod = null;
-  let paymentStatus = 'missing'; // 'resolved' | 'missing' | 'needs_credit_card' | 'needs_bank_account'
+  let paymentStatus = 'missing'; // 'resolved' | 'missing' | 'needs_credit_card' | 'needs_bank_account' | 'needs_arab_bank_type'
   let needsBankName = false;
 
   const bankAccounts = getBankAccountsList(paymentMethods);
+  const creditCards = getCreditCardsList(paymentMethods);
 
   // Explicit cash
   if (/كاش|نقدي|نقدا|فلوس|محفظه|في ايدي|cash|\bcsh\b/i.test(s)) {
@@ -462,53 +486,103 @@ export const parseSpokenExpense = (sentence = '', categories = [], paymentMethod
         name: 'Cash',
       };
   } else {
-    // Explicit specific credit card (Arab Bank, Credit Agricole, or custom CC)
-    const explicitCard = matchCreditCardFromText(raw, paymentMethods);
+    const mentionsArabDc = /(?:العربي|عربي)\s*(?:dc|دي\s*سي)|\bdc\b|دي\s*سي/i.test(s);
+    const mentionsArabCredit = /(?:العربي|عربي)\s*(?:كريديت|كريدت|ائتمان|ايتمان)|(?:كريديت|كريدت|ائتمان|ايتمان)\s*(?:العربي|عربي)|cc\s*ar|cc_ar/i.test(s);
+    const mentionsMeeza = /ميزه|ميزة|الاهلي\s*ميزه|الاهلي\s*ميزة|meeza/i.test(s);
+    const mentionsAgricole = /اجريكول|كريدي|كريدى|agricole|cc\s*ca|cc_ca/i.test(s);
+    const mentionsArabBankOnly =
+      /(?:البنك\s*العربي|بنك\s*العربي|العربي)/.test(s) &&
+      !mentionsArabDc &&
+      !mentionsArabCredit &&
+      !mentionsAgricole &&
+      !mentionsMeeza &&
+      !/جاري|ديبت|ديبيت|خصم/.test(s);
+
     const mentionsGenericCredit =
       /كريديت|كريدت|كريديت كارد|كارت ائتمان|كارت ايتمان|كارت الائتمان|كارت اتمان|بطاقه ائتمان|بطاقه ايتمان|ائتمان|ايتمان|اتمان|credit card|credit/i.test(s);
     const mentionsBankOrDebit =
-      /حساب بنكي|حساب البنك|الحساب البنكي|من البنك|بنكي|حساب|بنك|ديبت|ديبيت|خصم مباشر|انستاباي|انستا\s*باي|انستباي|انستابي|instapay|insta\s*pay|فيزا|\bdc\b|debit|bank/i.test(
+      /حساب بنكي|حساب البنك|الحساب البنكي|من البنك|حساب جاري|بنكي|حساب|بنك|ديبت|ديبيت|خصم مباشر|انستاباي|انستا\s*باي|انستباي|انستابي|instapay|insta\s*pay|فيزا|\bdc\b|دي\s*سي|ميزه|ميزة|meeza|debit|bank/i.test(
         s
       );
 
-    if (explicitCard && !/الاول|التاني|الثاني|\b1\b|\b2\b/.test(s)) {
-      paymentMethod = explicitCard.id;
-      matchedPaymentMethod = explicitCard;
-      paymentStatus = 'resolved';
-    } else if (mentionsGenericCredit) {
+    if (mentionsArabDc) {
+      const dcAcc = bankAccounts.find((a) => a.id === 'dc') || bankAccounts[0];
+      if (dcAcc) {
+        paymentMethod = dcAcc.id;
+        matchedPaymentMethod = dcAcc;
+        paymentStatus = 'resolved';
+      }
+    } else if (mentionsMeeza) {
+      const meezaAcc = bankAccounts.find((a) => {
+        const hay = normalizeArabicText(`${a.nameAr || ''} ${a.shortNameAr || ''} ${a.bankName || ''} ${a.name || ''}`).toLowerCase();
+        return hay.includes('ميزه') || hay.includes('meeza');
+      });
+      if (meezaAcc) {
+        paymentMethod = meezaAcc.id;
+        matchedPaymentMethod = meezaAcc;
+        paymentStatus = 'resolved';
+      } else {
+        paymentMethod = null;
+        paymentStatus = 'needs_bank_account';
+      }
+    } else if (mentionsArabCredit) {
+      const ccAr = creditCards.find((c) => c.id === 'cc_ar') || creditCards[0];
+      if (ccAr) {
+        paymentMethod = ccAr.id;
+        matchedPaymentMethod = ccAr;
+        paymentStatus = 'resolved';
+      }
+    } else if (mentionsAgricole) {
+      const ccCa = creditCards.find((c) => c.id === 'cc_ca') || creditCards[1] || creditCards[0];
+      if (ccCa) {
+        paymentMethod = ccCa.id;
+        matchedPaymentMethod = ccCa;
+        paymentStatus = 'resolved';
+      }
+    } else if (mentionsArabBankOnly) {
+      // User said ONLY "البنك العربي" -> MUST ask "العربي DC أم العربي كريديت؟"
       paymentMethod = null;
-      paymentStatus = 'needs_credit_card';
+      paymentStatus = 'needs_arab_bank_type';
       needsBankName = true;
+    } else if (mentionsGenericCredit) {
+      const defaultCc = defaultCreditCardId
+        ? creditCards.find((c) => c.id === defaultCreditCardId)
+        : null;
+      if (defaultCc) {
+        paymentMethod = defaultCc.id;
+        matchedPaymentMethod = defaultCc;
+        paymentStatus = 'resolved';
+      } else {
+        paymentMethod = null;
+        paymentStatus = 'needs_credit_card';
+        needsBankName = true;
+      }
     } else if (mentionsBankOrDebit) {
       const explicitBank = matchBankAccountFromText(raw, paymentMethods);
-      if (
-        explicitBank &&
-        (bankAccounts.length === 1 ||
-          explicitBank.id !== 'dc' ||
-          /dc|ديبت|انستاباي|انستا\s*باي|انستباي|انستابي|instapay|insta\s*pay|الحساب البنكي|حساب بنكي/.test(s))
-      ) {
-        if (bankAccounts.length > 1) {
-          // Only resolve if user explicitly named one of the bank accounts
-          const named = bankAccounts.find((a) => {
+      const named = bankAccounts.length > 1
+        ? bankAccounts.find((a) => {
             const names = [a.bankName, a.shortNameAr, a.nameAr, a.name]
               .filter(Boolean)
               .map((n) => normalizeArabicText(n).toLowerCase());
             return names.some(
-              (n) => n && n !== 'حساب بنكي' && n !== 'dc / حساب بنكي' && n !== 'الحساب البنكي' && s.includes(n)
+              (n) => n && n !== 'حساب بنكي' && n !== 'dc / حساب بنكي' && n !== 'الحساب البنكي' && n !== 'حساب جاري' && s.includes(n)
             );
-          });
-          if (named) {
-            paymentMethod = named.id;
-            matchedPaymentMethod = named;
-            paymentStatus = 'resolved';
-          } else {
-            paymentMethod = null;
-            paymentStatus = 'needs_bank_account';
-          }
-        } else {
-          paymentMethod = explicitBank.id;
-          matchedPaymentMethod = explicitBank;
+          })
+        : explicitBank;
+
+      if (named) {
+        paymentMethod = named.id;
+        matchedPaymentMethod = named;
+        paymentStatus = 'resolved';
+      } else if (defaultDebitCardId) {
+        const defaultDc = bankAccounts.find((a) => a.id === defaultDebitCardId);
+        if (defaultDc) {
+          paymentMethod = defaultDc.id;
+          matchedPaymentMethod = defaultDc;
           paymentStatus = 'resolved';
+        } else {
+          paymentMethod = null;
+          paymentStatus = 'needs_bank_account';
         }
       } else if (bankAccounts.length > 1) {
         paymentMethod = null;
@@ -536,7 +610,7 @@ export const parseSpokenExpense = (sentence = '', categories = [], paymentMethod
   const cleanedNote = raw
     .replace(/[٠-٩۰-۹\d]+(?:\.\d+)?/g, '')
     .replace(
-      /(?:جنيه|جنية|ج\.م|صرفت|دفعت|ادفع|سجل|مصروف|من|في|على|عبر|بـ|كاش|نقدي|نقدا|كريديت كارد|كريديت|كريدت|كارت ائتمان|بطاقة ائتمان|ائتمان|حساب بنكي|الحساب البنكي|فيزا|ديبت|ديبيت|انستا\s*باي|إنستا\s*باي|انستاباي|إنستاباي|انستباي|انستابي|instapay|insta\s*pay|بنك|كارت|العربي|أجريكول|اجريكول|كريدي)/gi,
+      /(?:جنيه|جنية|ج\.م|صرفت|دفعت|ادفع|سجل|مصروف|من|في|على|عبر|بـ|كاش|نقدي|نقدا|العربي\s*كريديت|كريديت\s*العربي|العربي\s*dc|كريديت كارد|كريديت|كريدت|كارت ائتمان|بطاقة ائتمان|ائتمان|حساب بنكي|الحساب البنكي|حساب جاري|فيزا|ديبت|ديبيت|دي سي|\bdc\b|ميزة|ميزه|انستا\s*باي|إنستا\s*باي|انستاباي|إنستاباي|انستباي|انستابي|instapay|insta\s*pay|البنك|بنك|كارت|العربي|أجريكول|اجريكول|كريدي)/gi,
       ' '
     )
     .replace(/\s+/g, ' ')
@@ -625,6 +699,8 @@ export const buildQuestionForSlot = (slot, paymentMethods = [], categories = [])
         .join(' ولا ');
       return `أنهي كارت؟ ${names}؟`;
     }
+    case 'arab_bank_type':
+      return 'العربي DC أم العربي كريديت؟';
     case 'bank_account': {
       const accounts = getBankAccountsList(paymentMethods);
       const names = accounts
@@ -651,7 +727,10 @@ export const processSmartVoiceTurn = ({
   paymentMethods = [],
   currencySymbol = 'جنيه',
   autoSaveEnabled = true,
+  defaultDebitCardId = null,
+  defaultCreditCardId = null,
 }) => {
+  const defaultOpts = { defaultDebitCardId, defaultCreditCardId };
   const next = { ...(draft || createSmartVoiceDraft()) };
   const raw = String(spokenText || '').trim();
   const normLower = normalizeArabicText(raw).toLowerCase();
@@ -667,7 +746,21 @@ export const processSmartVoiceTurn = ({
 
   let resolvedCurrentSlot = false;
 
-  if (next.awaitingSlot === 'credit_card') {
+  if (next.awaitingSlot === 'arab_bank_type') {
+    if (/\bdc\b|دي\s*سي|جاري|ديبت|ديبيت|خصم/i.test(normLower)) {
+      next.paymentMethod = 'dc';
+      next.paymentMethodName = getPaymentDisplayName('dc', paymentMethods);
+      next.awaitingSlot = null;
+      next.unclearCount = 0;
+      resolvedCurrentSlot = true;
+    } else if (/كريديت|كريدت|ائتمان|ايتمان|credit/i.test(normLower)) {
+      next.paymentMethod = 'cc_ar';
+      next.paymentMethodName = getPaymentDisplayName('cc_ar', paymentMethods);
+      next.awaitingSlot = null;
+      next.unclearCount = 0;
+      resolvedCurrentSlot = true;
+    }
+  } else if (next.awaitingSlot === 'credit_card') {
     const card = matchCreditCardFromText(raw, paymentMethods);
     if (card) {
       next.paymentMethod = card.id;
@@ -686,13 +779,19 @@ export const processSmartVoiceTurn = ({
       resolvedCurrentSlot = true;
     }
   } else if (next.awaitingSlot === 'payment_method') {
-    const parsed = parseSpokenExpense(raw, categories, paymentMethods);
+    const parsed = parseSpokenExpense(raw, categories, paymentMethods, defaultOpts);
     if (parsed.paymentStatus === 'resolved' && parsed.paymentMethod) {
       next.paymentMethod = parsed.paymentMethod;
       next.paymentMethodName = getPaymentDisplayName(parsed.paymentMethod, paymentMethods);
       next.awaitingSlot = null;
       next.unclearCount = 0;
       resolvedCurrentSlot = true;
+    } else if (parsed.paymentStatus === 'needs_arab_bank_type') {
+      const q = buildQuestionForSlot('arab_bank_type', paymentMethods, categories);
+      next.awaitingSlot = 'arab_bank_type';
+      next.unclearCount = 0;
+      next.lastQuestion = q;
+      return { status: 'ask', draft: next, question: q };
     } else if (parsed.paymentStatus === 'needs_credit_card') {
       const q = buildQuestionForSlot('credit_card', paymentMethods, categories);
       next.awaitingSlot = 'credit_card';
@@ -708,7 +807,7 @@ export const processSmartVoiceTurn = ({
     }
   } else {
     // Initial full sentence OR answering missing amount/category
-    const parsed = parseSpokenExpense(raw, categories, paymentMethods);
+    const parsed = parseSpokenExpense(raw, categories, paymentMethods, defaultOpts);
 
     // Only fill slots that aren't already known (or when starting fresh) so we never overwrite or re-ask
     if (parsed.amount && parsed.amount > 0 && (!next.amount || next.awaitingSlot === 'amount' || next.awaitingSlot === null)) {
@@ -726,6 +825,8 @@ export const processSmartVoiceTurn = ({
     if (parsed.paymentStatus === 'resolved' && parsed.paymentMethod && !next.paymentMethod) {
       next.paymentMethod = parsed.paymentMethod;
       next.paymentMethodName = getPaymentDisplayName(parsed.paymentMethod, paymentMethods);
+    } else if (parsed.paymentStatus === 'needs_arab_bank_type' && !next.paymentMethod) {
+      next.awaitingSlot = 'arab_bank_type';
     } else if (parsed.paymentStatus === 'needs_credit_card' && !next.paymentMethod) {
       next.awaitingSlot = 'credit_card';
     } else if (parsed.paymentStatus === 'needs_bank_account' && !next.paymentMethod) {
@@ -773,7 +874,9 @@ export const processSmartVoiceTurn = ({
   }
   if (!next.paymentMethod) {
     const slot =
-      next.awaitingSlot === 'credit_card' || next.awaitingSlot === 'bank_account'
+      next.awaitingSlot === 'credit_card' ||
+      next.awaitingSlot === 'bank_account' ||
+      next.awaitingSlot === 'arab_bank_type'
         ? next.awaitingSlot
         : 'payment_method';
     const q = buildQuestionForSlot(slot, paymentMethods, categories);

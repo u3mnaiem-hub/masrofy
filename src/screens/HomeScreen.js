@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -32,6 +32,7 @@ import { VoiceQueryModal } from '../components/VoiceQueryModal';
 import { ManageCategoriesModal } from '../components/ManageCategoriesModal';
 import { SmartFeaturesModal } from '../components/SmartFeaturesModal';
 import { HelpAndFeaturesModal } from '../components/HelpAndFeaturesModal';
+import { computeCardDuesList } from '../utils/cardDuesHelper';
 
 export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, externalVoiceTrigger = 0 }) => {
   const {
@@ -50,7 +51,19 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
     themeColors,
     alertPrefs,
     updateAlertPrefs,
+    carryOvers,
+    customAccounts,
+    isCreditCardMethod,
   } = useExpense();
+
+  const cardDuesData = useMemo(() => {
+    return computeCardDuesList({
+      transactions: monthTransactions,
+      carryOvers,
+      customAccounts,
+      isCreditCardMethod,
+    });
+  }, [monthTransactions, carryOvers, customAccounts, isCreditCardMethod]);
 
   const { width: winWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -486,7 +499,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
             >
               <MaterialCommunityIcons name="shape-outline" size={15} color={toolbarBtnText} />
               <Text style={[styles.syncBtnText, { color: toolbarBtnText, fontWeight: '800' }]}>
-                {isArabic ? 'إدارة وحذف البنود 🏷️' : 'Manage Categories 🏷️'}
+                {isArabic ? 'بنود الإنفاق 🏷️' : 'Manage Categories 🏷️'}
               </Text>
             </TouchableOpacity>
 
@@ -765,7 +778,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
                             {formatAmount(balances.startDc)} {currency.symbol}
                           </Text>
                           <Text style={[styles.startItemLbl, isDarkMode && { color: themeColors.textSecondary }]}>
-                            {isArabic ? 'حساب جاري العربي' : 'Arab Bank Current'}
+                            {isArabic ? 'حساب جاري' : 'Current Account'}
                           </Text>
                         </View>
 
@@ -918,6 +931,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
                         <TransactionItem
                           key={tx.id}
                           item={tx}
+                          dueStatus={cardDuesData.statusByTxId?.[tx.id] || null}
                           onEdit={(selectedTx) => {
                             setEditingTransaction(selectedTx);
                             setModalType(selectedTx.type || 'expense');

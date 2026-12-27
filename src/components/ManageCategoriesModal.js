@@ -142,7 +142,7 @@ export const ManageCategoriesModal = ({ visible, onClose }) => {
                 style={[styles.headerTitle, isDarkMode && { color: themeColors.textPrimary }]}
                 numberOfLines={2}
               >
-                {isArabic ? 'إدارة وحذف بنود المصروفات 🏷️' : 'Manage & Delete Categories 🏷️'}
+                {isArabic ? 'بنود الإنفاق 🏷️' : 'Manage Categories 🏷️'}
               </Text>
               <Text style={[styles.headerSub, isDarkMode && { color: themeColors.textSecondary }]}>
                 {isArabic ? `إجمالي البنود المفعلة: ${categories.length}` : `Active Categories: ${categories.length}`}

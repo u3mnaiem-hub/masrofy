@@ -227,7 +227,7 @@ export const HistoryScreen = () => {
               : filterType === 'cards' && cardsSubFilter === 'payments'
                 ? isArabic ? 'سجل تسديد الكروت (من الأحدث للأقدم)' : 'Card Payments (Newest First)'
                 : isArabic ? 'سجل المعاملات (من الأحدث للأقدم)' : 'Transaction History (Newest First)'
-            : isArabic ? 'أرشيف الشهور السابقة (History File) 📁' : 'Past Months Archive (History File) 📁'}
+            : isArabic ? 'الشهور السابقة 📁' : 'Past Months Archive (History File) 📁'}
         </Text>
       </View>
 
@@ -259,7 +259,7 @@ export const HistoryScreen = () => {
             color={activeTab === 'archive' ? '#FFFFFF' : COLORS.textSecondary}
           />
           <Text style={[styles.tabSegmentText, activeTab === 'archive' && styles.tabSegmentTextActive]}>
-            {isArabic ? `أرشيف الشهور (${archivedMonths.length})` : `History File (${archivedMonths.length})`}
+            {isArabic ? `الشهور السابقة (${archivedMonths.length})` : `History File (${archivedMonths.length})`}
           </Text>
         </TouchableOpacity>
       </View>
@@ -413,7 +413,7 @@ export const HistoryScreen = () => {
                 <View style={[styles.archiveIntroHeader, isArabic && { flexDirection: 'row-reverse' }]}>
                   <MaterialCommunityIcons name="folder-text" size={24} color={isDarkMode ? themeColors.primary : '#1D4ED8'} />
                   <Text style={[styles.archiveIntroTitle, isDarkMode && { color: themeColors.textPrimary }]}>
-                    {isArabic ? 'ملف أرشيف الشهور السابقة (History File)' : 'Archived Months History File'}
+                    {isArabic ? 'الشهور السابقة' : 'Archived Months History File'}
                   </Text>
                 </View>
                 <Text style={[styles.archiveIntroDesc, isDarkMode && { color: themeColors.textSecondary }, isArabic && { textAlign: 'right' }]}>
@@ -521,9 +521,9 @@ export const HistoryScreen = () => {
             </TouchableOpacity>
             <View style={{ alignItems: 'center', flex: 1 }}>
               <Text style={[styles.archiveModalTitle, isDarkMode && { color: themeColors.textPrimary }]}>
-                {isArabic ? 'تعديل وسجل الشهر المؤرشف' : 'Edit & View Archived Month'}
+                {isArabic ? 'معاملات الشهر السابق للفترة' : 'Previous Month Transactions'}
               </Text>
-              <Text style={[styles.archiveModalSub, isDarkMode && { color: themeColors.primary }]}>
+              <Text style={[styles.archiveModalSub, { color: '#065F46', fontWeight: '700' }, isDarkMode && { color: '#34D399' }]}>
                 {selectedArchive?.cycleStartDate} ➔ {selectedArchive?.cycleEndDate}
               </Text>
             </View>
@@ -603,7 +603,7 @@ export const HistoryScreen = () => {
               >
                 <MaterialCommunityIcons name="plus-circle-outline" size={16} color="#065F46" />
                 <Text style={[styles.archiveActionChipText, { color: '#065F46' }]} numberOfLines={2}>
-                  {isArabic ? 'إضافة معاملة للأرشيف' : 'Add Transaction'}
+                  {isArabic ? 'إضافة معاملة قديمة' : 'Add Old Transaction'}
                 </Text>
               </TouchableOpacity>
             </View>
