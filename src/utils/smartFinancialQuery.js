@@ -12,6 +12,7 @@ import {
   normalizeArabicText,
   stripArabicDefiniteArticle,
   extractAmountFromText,
+  startsWithAmountOrNumber,
 } from './smartVoiceFlow.js';
 
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -269,14 +270,14 @@ const NOTE_KEYWORD_PATTERNS = [
 
 // Whole-word Egyptian Arabic synonyms mapped to standard category IDs (safe against substring false positives like "نت" inside "كانت")
 const QUESTION_CATEGORY_SYNONYMS = {
-  food: ['اكل', 'طعام', 'مطعم', 'مطاعم', 'غداء', 'غدا', 'عشاء', 'عشا', 'فطار', 'سوبر', 'ماركت', 'بقاله', 'كافيه', 'قهوه', 'food', 'groceries', 'restaurant'],
+  food: ['اكل', 'طعام', 'مطعم', 'مطاعم', 'غداء', 'غدا', 'عشاء', 'عشا', 'فطار', 'سوبر', 'ماركت', 'بقاله', 'قهوه', 'food', 'groceries', 'restaurant'],
   trns: ['بنزين', 'سولار', 'وقود', 'مواصلات', 'اوبر', 'كريم', 'تاكسي', 'مترو', 'تذكره', 'transport', 'fuel', 'gas', 'uber'],
   bills: ['فواتير', 'فاتوره', 'كهرباء', 'كهربا', 'مياه', 'ميه', 'غاز', 'انترنت', 'نت', 'واي فاي', 'تليفون', 'موبايل', 'فودافون', 'اورانج', 'اتصالات', 'bills', 'internet', 'electricity'],
   mdsn: ['ادويه', 'دواء', 'دوا', 'صيدليه', 'علاج', 'دكتور', 'طبيب', 'كشف', 'تحاليل', 'مستشفي', 'medical', 'pharmacy', 'medicine'],
   mntnns: ['صيانه', 'اصلاح', 'اصلاحات', 'سباك', 'كهربائي', 'نجار', 'ميكانيكي', 'maintenance', 'repair'],
   personal: ['شخصي', 'شخصيه', 'ملابس', 'لبس', 'حلاق', 'كوافير', 'personal', 'clothes'],
   home: ['بيت', 'البيت', 'منزل', 'ايجار', 'شقه', 'اثاث', 'home', 'house', 'rent'],
-  misc: ['متفرقات', 'اخري', 'هدايا', 'misc', 'other'],
+  misc: ['متفرقات', 'نثريات', 'كافيه', 'فسحه', 'خروجه', 'قعده قهوه', 'اخري', 'هدايا', 'misc', 'other'],
 };
 
 const tokenizeArabicQuestion = (rawText = '') => {
@@ -324,12 +325,24 @@ export const extractCategoryOrKeywordFilter = (rawText = '', allExpenseCategorie
     }
   }
 
-  // 2. Whole-word Egyptian Arabic synonym match against actually configured categories
+  // 2a. Multi-word Egyptian Arabic phrase synonym match first (e.g. "قعده قهوه" -> misc beats single-word "قهوه" -> food)
   if (!matchedCat) {
     for (const cat of cats) {
       const syns = QUESTION_CATEGORY_SYNONYMS[cat.id];
       if (!syns) continue;
-      if (syns.some((s) => tokenSet.has(stripArabicDefiniteArticle(s)))) {
+      if (syns.some((s) => s.includes(' ') && norm.includes(normalizeArabicText(s).toLowerCase()))) {
+        matchedCat = cat;
+        break;
+      }
+    }
+  }
+
+  // 2b. Whole-word Egyptian Arabic synonym match against actually configured categories
+  if (!matchedCat) {
+    for (const cat of cats) {
+      const syns = QUESTION_CATEGORY_SYNONYMS[cat.id];
+      if (!syns) continue;
+      if (syns.some((s) => !s.includes(' ') && tokenSet.has(stripArabicDefiniteArticle(s)))) {
         matchedCat = cat;
         break;
       }
@@ -854,6 +867,21 @@ export const answerFinancialQuestion = (questionText = '', contextData = {}) => 
       answerAr,
       answerEn,
       spokenText: trailingExpense ? '' : (isArabic ? 'اتفضل، قول المصروف' : 'Go ahead, say the expense'),
+    };
+  }
+
+  // Direct Voice Handoff: Speech beginning with a value, amount, or number starts a new expense (NOT a query)
+  if (startsWithAmountOrNumber(cleanQuery)) {
+    const answerAr = `تمام، جاري تسجيل المصروف: «${cleanQuery}»...`;
+    const answerEn = `Alright, logging expense: "${cleanQuery}"...`;
+    return {
+      ok: true,
+      intent: 'OPEN_ADD_EXPENSE_VOICE',
+      action: 'OPEN_ADD_EXPENSE_VOICE',
+      initialSpokenExpense: cleanQuery,
+      answerAr,
+      answerEn,
+      spokenText: '',
     };
   }
 

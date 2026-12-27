@@ -137,6 +137,15 @@ test('Voice handoff command "سجل المصاريف دي" triggers OPEN_ADD_EXP
   assert.equal(r4.initialSpokenExpense, '100 جنيه بنزين كاش');
 });
 
+test('Speech starting with a value/amount/number starts new expense recording instead of query', () => {
+  for (const spoken of ['100 جنيه كافيه كاش', '١٥٠ بنزين', 'مية جنيه خروجة', '200', 'خمسين']) {
+    const r = answerConversationalQuestion(spoken, baseContext, createConversationState());
+    assert.equal(r.ok, true, `Failed for: ${spoken}`);
+    assert.equal(r.action, 'OPEN_ADD_EXPENSE_VOICE', `Expected expense handoff for: ${spoken}`);
+    assert.equal(r.initialSpokenExpense, spoken);
+  }
+});
+
 test('Expanded Egyptian Arabic question bank matches naturally', () => {
   // Short daily totals
   for (const q of ['النهاردة كام؟', 'اتصرف كام النهاردة؟']) {
