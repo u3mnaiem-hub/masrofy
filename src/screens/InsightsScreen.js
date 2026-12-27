@@ -22,6 +22,7 @@ export const InsightsScreen = () => {
     isArabic,
     isCreditCardMethod,
     getAccountById,
+    getCategory,
     archivedMonths,
     isDarkMode,
     isOliveDark,
