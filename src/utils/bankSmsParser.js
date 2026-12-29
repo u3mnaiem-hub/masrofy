@@ -111,20 +111,53 @@ export const extractSmsAmount = (rawBody = '') => {
   return null;
 };
 
+export const getStartOfDayMs = (ts = Date.now()) => {
+  const d = new Date(Number(ts) || Date.now());
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime();
+};
+
+/**
+ * Only suggests a specific payment method when the SMS is UNAMBIGUOUS.
+ * NEVER guesses a credit card (cc_ar / cc_ca) solely from a bank name like "ArabBank"
+ * because the user may have both a debit account and a credit card at the same bank.
+ */
 export const detectSmsPaymentMethod = (sms, paymentMethods = []) => {
   const hay = normalizeArabicForSms(`${sms?.address || ''} ${sms?.body || ''}`);
-  if (/arab\s*bank|البنك العربي|العربي/i.test(hay)) return 'cc_ar';
-  if (/agricole|كريدي|اجريكول/i.test(hay)) return 'cc_ca';
-  if (Array.isArray(paymentMethods)) {
-    const matched = paymentMethods.find((pm) => {
-      const names = [pm.bankName, pm.shortNameAr, pm.nameAr, pm.name]
-        .filter(Boolean)
-        .map((n) => normalizeArabicForSms(n));
-      return names.some((n) => n.length >= 3 && hay.includes(n));
-    });
-    if (matched) return matched.id;
+  const hasExplicitCredit =
+    /(?:credit\s*card|cc\b|كريدت|كريديت|ائتمان|بطاقه\s*ائتمان|كارت\s*ائتمان|بطاقه\s*المشتريات|كارت\s*المشتريات|كارت\s*مشتريات)/i.test(
+      hay
+    );
+  const hasExplicitDebit =
+    /(?:debit|current\s*account|savings?\s*account|instapay|ipn\b|حساب\s*جاري|الحساب\s*الجاري|حساب\s*بنكي|خصم\s*مباشر|ديبيت|ديبت|انستاباي|انستا\s*باي)/i.test(
+      hay
+    );
+
+  // Explicit credit card match ONLY when message actually says credit card
+  if (hasExplicitCredit) {
+    if (/arab\s*bank|البنك العربي|العربي/i.test(hay)) return 'cc_ar';
+    if (/agricole|كريدي|اجريكول/i.test(hay)) return 'cc_ca';
+    return null;
   }
-  return 'dc';
+
+  // Explicit debit / current account / InstaPay match
+  if (hasExplicitDebit) {
+    if (Array.isArray(paymentMethods)) {
+      const matchedDebit = paymentMethods.find((pm) => {
+        if (pm.isCredit || pm.accountType === 'credit' || String(pm.id || '').startsWith('cc_')) {
+          return false;
+        }
+        const names = [pm.bankName, pm.shortNameAr, pm.nameAr, pm.name]
+          .filter(Boolean)
+          .map((n) => normalizeArabicForSms(n));
+        return names.some((n) => n.length >= 3 && hay.includes(n));
+      });
+      if (matchedDebit) return matchedDebit.id;
+    }
+    return 'dc';
+  }
+
+  // Ambiguous bank SMS (no explicit debit/credit wording) -> force user to pick!
+  return null;
 };
 
 export const detectSmsBankLabel = (sms, paymentMethods = []) => {

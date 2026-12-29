@@ -1,12 +1,20 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Modal,
   View,
   Text,
   TouchableOpacity,
+  ScrollView,
   StyleSheet,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+
+const DEFAULT_FALLBACK_METHODS = [
+  { id: 'dc', shortNameAr: 'الحساب البنكي', nameAr: 'الحساب البنكي', name: 'Bank Account' },
+  { id: 'cc_ar', shortNameAr: 'كريدت العربي', nameAr: 'كريدت البنك العربي', name: 'Arab Bank CC' },
+  { id: 'cc_ca', shortNameAr: 'كريدت أجريكول', nameAr: 'كريدت كريدي أجريكول', name: 'Credit Agricole CC' },
+  { id: 'csh', shortNameAr: 'كاش', nameAr: 'كاش', name: 'Cash' },
+];
 
 export default function BankSmsPromptModal({
   visible,
@@ -15,12 +23,33 @@ export default function BankSmsPromptModal({
   isArabic = true,
   currency = { symbol: 'ج.م' },
   formatAmount = (v) => String(v),
+  paymentMethods = [],
   onAcceptExpense,
   onAcceptIncome,
   onIgnore,
   onDismissAll,
 }) {
   const current = items[currentIndex];
+  const [selectedPmId, setSelectedPmId] = useState(null);
+  const [showPickHint, setShowPickHint] = useState(false);
+
+  const methodOptions =
+    Array.isArray(paymentMethods) && paymentMethods.length > 0
+      ? paymentMethods
+      : DEFAULT_FALLBACK_METHODS;
+
+  useEffect(() => {
+    if (!current) {
+      setSelectedPmId(null);
+      setShowPickHint(false);
+      return;
+    }
+    const suggested = current.paymentMethod || null;
+    const exists = suggested && methodOptions.some((m) => m.id === suggested);
+    setSelectedPmId(exists ? suggested : null);
+    setShowPickHint(false);
+  }, [current?.id]);
+
   if (!visible || !current) return null;
 
   const isStatement = current.type === 'statement' || current.isAlertOnly === true;
@@ -48,6 +77,25 @@ export default function BankSmsPromptModal({
       ? 'calendar-clock'
       : 'file-document-outline'
     : 'message-text-clock';
+
+  const getMethodLabel = (pm) => {
+    if (isArabic) {
+      return pm.shortNameAr || pm.nameAr || pm.bankName || pm.name || pm.id;
+    }
+    return pm.shortName || pm.name || pm.bankName || pm.nameAr || pm.id;
+  };
+
+  const handleConfirm = (kind) => {
+    if (!selectedPmId) {
+      setShowPickHint(true);
+      return;
+    }
+    if (kind === 'expense') {
+      onAcceptExpense(current, selectedPmId);
+    } else {
+      onAcceptIncome(current, selectedPmId);
+    }
+  };
 
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onDismissAll}>
@@ -144,16 +192,53 @@ export default function BankSmsPromptModal({
                 </Text>
               </View>
 
-              <Text style={[styles.question, isArabic && { textAlign: 'right' }]}>
+              <Text style={[styles.pickerLabel, isArabic && { textAlign: 'right' }]}>
                 {isArabic
-                  ? 'هل تريد تسجيل هذه العملية في تطبيق مصروفي؟'
-                  : 'Would you like to record this transaction in Masrofy?'}
+                  ? 'اختر الحساب / الكارت للتسجيل:'
+                  : 'Choose account / card to record on:'}
               </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={[
+                  styles.chipsRow,
+                  isArabic && { flexDirection: 'row-reverse' },
+                ]}
+              >
+                {methodOptions.map((pm) => {
+                  const active = selectedPmId === pm.id;
+                  return (
+                    <TouchableOpacity
+                      key={pm.id}
+                      style={[styles.pmChip, active && styles.pmChipActive]}
+                      onPress={() => {
+                        setSelectedPmId(pm.id);
+                        setShowPickHint(false);
+                      }}
+                    >
+                      <Text style={[styles.pmChipText, active && styles.pmChipTextActive]}>
+                        {getMethodLabel(pm)}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+
+              {showPickHint && (
+                <Text style={[styles.pickHint, isArabic && { textAlign: 'right' }]}>
+                  {isArabic
+                    ? '⚠️ يرجى اختيار الحساب أو الكارت أولاً قبل التسجيل.'
+                    : '⚠️ Please select an account or card first.'}
+                </Text>
+              )}
 
               <View style={[styles.actionsRow, isArabic && { flexDirection: 'row-reverse' }]}>
                 <TouchableOpacity
-                  style={[styles.primaryBtn, { backgroundColor: '#DC2626' }]}
-                  onPress={() => onAcceptExpense(current)}
+                  style={[
+                    styles.primaryBtn,
+                    { backgroundColor: selectedPmId ? '#DC2626' : '#FCA5A5' },
+                  ]}
+                  onPress={() => handleConfirm('expense')}
                 >
                   <MaterialCommunityIcons name="minus-circle-outline" size={16} color="#FFFFFF" />
                   <Text style={styles.primaryBtnText}>
@@ -161,8 +246,11 @@ export default function BankSmsPromptModal({
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.primaryBtn, { backgroundColor: '#059669' }]}
-                  onPress={() => onAcceptIncome(current)}
+                  style={[
+                    styles.primaryBtn,
+                    { backgroundColor: selectedPmId ? '#059669' : '#86EFAC' },
+                  ]}
+                  onPress={() => handleConfirm('income')}
                 >
                   <MaterialCommunityIcons name="plus-circle-outline" size={16} color="#FFFFFF" />
                   <Text style={styles.primaryBtnText}>
@@ -289,10 +377,42 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '900',
   },
-  question: {
-    fontSize: 13,
-    color: '#475569',
-    marginBottom: 12,
+  pickerLabel: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#334155',
+    marginBottom: 6,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    gap: 7,
+    paddingBottom: 8,
+  },
+  pmChip: {
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
+  },
+  pmChipActive: {
+    borderColor: '#1D4ED8',
+    backgroundColor: '#1D4ED8',
+  },
+  pmChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  pmChipTextActive: {
+    color: '#FFFFFF',
+  },
+  pickHint: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#B45309',
+    marginBottom: 8,
   },
   actionsRow: {
     flexDirection: 'row',

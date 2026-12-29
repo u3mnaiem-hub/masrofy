@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import {
+  getStartOfDayMs,
   normalizeDigits,
   normalizeArabicForSms,
   isStatementSms,
@@ -13,9 +14,11 @@ import {
 } from './bankSmsParser';
 
 export const BANK_SMS_ENABLED_KEY = '@masrofy_bank_sms_enabled_v1';
+export const BANK_SMS_ENABLED_AT_KEY = '@masrofy_bank_sms_enabled_at_v1';
 export const BANK_SMS_PROCESSED_KEY = '@masrofy_bank_sms_processed_v1';
 
 export {
+  getStartOfDayMs,
   normalizeDigits,
   normalizeArabicForSms,
   isStatementSms,
@@ -36,9 +39,32 @@ export const isBankSmsEnabled = async () => {
   }
 };
 
+export const getBankSmsEnabledAt = async () => {
+  try {
+    const raw = await AsyncStorage.getItem(BANK_SMS_ENABLED_AT_KEY);
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return parsed;
+    }
+    // Existing users upgrading from older versions without a stored activation day:
+    // initialize to the start of today so old historical SMS stop appearing.
+    const todayStart = getStartOfDayMs(Date.now());
+    await AsyncStorage.setItem(BANK_SMS_ENABLED_AT_KEY, String(todayStart));
+    return todayStart;
+  } catch {
+    return getStartOfDayMs(Date.now());
+  }
+};
+
 export const setBankSmsEnabled = async (enabled) => {
   try {
     await AsyncStorage.setItem(BANK_SMS_ENABLED_KEY, enabled ? '1' : '0');
+    if (enabled) {
+      const startOfDay = getStartOfDayMs(Date.now());
+      await AsyncStorage.setItem(BANK_SMS_ENABLED_AT_KEY, String(startOfDay));
+    } else {
+      await AsyncStorage.removeItem(BANK_SMS_ENABLED_AT_KEY);
+    }
     return true;
   } catch {
     return false;
@@ -95,7 +121,9 @@ export const scanRecentBankSms = async (paymentMethods = [], lookbackDays = 7) =
   if (!granted) return { items: [], permissionDenied: true };
 
   try {
-    const sinceMs = Date.now() - lookbackDays * 86400000;
+    const enabledAtMs = await getBankSmsEnabledAt();
+    const lookbackStartMs = Date.now() - lookbackDays * 86400000;
+    const sinceMs = Math.max(lookbackStartMs, enabledAtMs);
     const rawMessages = await mod.readRecentBankSms(sinceMs, 60);
     if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
       return { items: [] };
@@ -103,6 +131,8 @@ export const scanRecentBankSms = async (paymentMethods = [], lookbackDays = 7) =
     const processed = await loadProcessedSmsIds();
     const detected = [];
     for (const msg of rawMessages) {
+      const msgTs = Number(msg?.date) || 0;
+      if (msgTs > 0 && msgTs < sinceMs) continue;
       const parsed = parseBankSms(msg, paymentMethods);
       if (parsed && !processed.has(parsed.id)) {
         detected.push(parsed);

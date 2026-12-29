@@ -1212,22 +1212,25 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
           isArabic={isArabic}
           currency={currency}
           formatAmount={formatAmount}
-          onAcceptExpense={(item) => {
+          paymentMethods={allPaymentMethods}
+          onAcceptExpense={(item, chosenPaymentMethod) => {
+            if (!chosenPaymentMethod) return;
             addTransaction({
               type: 'expense',
               amount: item.amount,
-              paymentMethod: item.paymentMethod || 'dc',
+              paymentMethod: chosenPaymentMethod,
               categoryId: 'misc',
               note: item.note,
               date: item.dateStr,
             });
             advanceSmsQueue(item.id);
           }}
-          onAcceptIncome={(item) => {
+          onAcceptIncome={(item, chosenPaymentMethod) => {
+            if (!chosenPaymentMethod) return;
             addTransaction({
               type: 'income',
               amount: item.amount,
-              paymentMethod: item.paymentMethod || 'dc',
+              paymentMethod: chosenPaymentMethod,
               categoryId: 'other_inc',
               note: item.note,
               date: item.dateStr,

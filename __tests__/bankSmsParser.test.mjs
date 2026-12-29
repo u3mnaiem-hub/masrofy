@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  getStartOfDayMs,
   isStatementSms,
   isStatementIssuedSms,
+  detectSmsPaymentMethod,
   parseBankSms,
 } from '../src/utils/bankSmsParser.js';
 
@@ -140,4 +142,43 @@ test('4. Arabic SMS: outgoing/incoming transfers and OTP ignoring work accuratel
     date: Date.now(),
   }, PAYMENT_METHODS);
   assert.equal(otp, null);
+});
+
+test('5. Never guesses credit card from bank name alone; getStartOfDayMs returns local midnight', () => {
+  const ambiguousArab = parseBankSms({
+    id: 'amb_1',
+    address: 'ArabBank',
+    body: 'تم خصم مبلغ 500 جنيه من حسابك.',
+    date: Date.now(),
+  }, PAYMENT_METHODS);
+  assert.ok(ambiguousArab);
+  assert.equal(ambiguousArab.paymentMethod, null);
+
+  const explicitArabCredit = detectSmsPaymentMethod({
+    address: 'ArabBank',
+    body: 'Purchase EGP 250 on your Arab Bank credit card.',
+  }, PAYMENT_METHODS);
+  assert.equal(explicitArabCredit, 'cc_ar');
+
+  const explicitCaCredit = detectSmsPaymentMethod({
+    address: 'CreditAgricole',
+    body: 'تم الشراء بمبلغ 400 جنيه على كارت ائتمان كريدي أجريكول.',
+  }, PAYMENT_METHODS);
+  assert.equal(explicitCaCredit, 'cc_ca');
+
+  const explicitDebit = detectSmsPaymentMethod({
+    address: 'InstaPay',
+    body: 'Outgoing transfer of EGP 300 via InstaPay.',
+  }, PAYMENT_METHODS);
+  assert.equal(explicitDebit, 'dc');
+
+  const midDay = new Date(2026, 11, 29, 15, 42, 18, 999).getTime();
+  const start = new Date(getStartOfDayMs(midDay));
+  assert.equal(start.getFullYear(), 2026);
+  assert.equal(start.getMonth(), 11);
+  assert.equal(start.getDate(), 29);
+  assert.equal(start.getHours(), 0);
+  assert.equal(start.getMinutes(), 0);
+  assert.equal(start.getSeconds(), 0);
+  assert.equal(start.getMilliseconds(), 0);
 });
