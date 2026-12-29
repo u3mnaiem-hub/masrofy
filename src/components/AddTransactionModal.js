@@ -1516,9 +1516,51 @@ export const AddTransactionModal = ({
                 </View>
 
                 {/* Payment Method Selector */}
-                <Text style={[styles.sectionLabel, isArabic && { textAlign: 'right' }]}>
-                  {isArabic ? 'طريقة الدفع / الحساب' : 'Payment Method / Account'}
-                </Text>
+                <View
+                  style={[
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginTop: 4,
+                    },
+                    isArabic && { flexDirection: 'row-reverse' },
+                  ]}
+                >
+                  <Text style={[styles.sectionLabel, { marginTop: 0, marginBottom: 4 }, isArabic && { textAlign: 'right' }]}>
+                    {isArabic ? 'طريقة الدفع / الحساب' : 'Payment Method / Account'}
+                  </Text>
+                  <TouchableOpacity
+                    style={[
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: 10,
+                        backgroundColor:
+                          mode === 'income'
+                            ? '#059669'
+                            : mode === 'cc_pyd'
+                            ? '#1D4ED8'
+                            : mode === 'switch'
+                            ? '#0D9488'
+                            : '#2563EB',
+                        marginBottom: 4,
+                      },
+                      isArabic && { flexDirection: 'row-reverse' },
+                    ]}
+                    onPress={handleSubmit}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="check-circle" size={14} color="#FFFFFF" />
+                    <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', marginHorizontal: 4 }}>
+                      {editingTransaction
+                        ? isArabic ? 'حفظ التعديلات' : 'Save'
+                        : isArabic ? 'حفظ' : 'Save'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
                 <View style={[styles.paymentMethodsGrid, isArabic && { flexDirection: 'row-reverse' }]}>
                   {(allPaymentMethods || PAYMENT_METHODS).map((pm) => {
                     const isSelected = paymentMethod === pm.id;
@@ -1893,9 +1935,51 @@ export const AddTransactionModal = ({
             )}
 
             {/* Date Selection */}
-            <Text style={[styles.sectionLabel, isArabic && { textAlign: 'right' }]}>
-              {isArabic ? 'التاريخ' : 'Date'}
-            </Text>
+            <View
+              style={[
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginTop: 4,
+                },
+                isArabic && { flexDirection: 'row-reverse' },
+              ]}
+            >
+              <Text style={[styles.sectionLabel, { marginTop: 0, marginBottom: 4 }, isArabic && { textAlign: 'right' }]}>
+                {isArabic ? 'التاريخ' : 'Date'}
+              </Text>
+              <TouchableOpacity
+                style={[
+                  {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 10,
+                    backgroundColor:
+                      mode === 'income'
+                        ? '#059669'
+                        : mode === 'cc_pyd'
+                        ? '#1D4ED8'
+                        : mode === 'switch'
+                        ? '#0D9488'
+                        : '#2563EB',
+                    marginBottom: 4,
+                  },
+                  isArabic && { flexDirection: 'row-reverse' },
+                ]}
+                onPress={handleSubmit}
+                activeOpacity={0.8}
+              >
+                <MaterialCommunityIcons name="check-circle" size={14} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', marginHorizontal: 4 }}>
+                  {editingTransaction
+                    ? isArabic ? 'حفظ التعديلات' : 'Save'
+                    : isArabic ? 'حفظ' : 'Save'}
+                </Text>
+              </TouchableOpacity>
+            </View>
             <View style={[styles.dateRow, isArabic && { flexDirection: 'row-reverse' }]}>
               <TouchableOpacity
                 style={[

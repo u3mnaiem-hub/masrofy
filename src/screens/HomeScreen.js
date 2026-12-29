@@ -33,6 +33,18 @@ import { ManageCategoriesModal } from '../components/ManageCategoriesModal';
 import { SmartFeaturesModal } from '../components/SmartFeaturesModal';
 import { HelpAndFeaturesModal } from '../components/HelpAndFeaturesModal';
 import { computeCardDuesList } from '../utils/cardDuesHelper';
+import InstallmentsModal from '../components/InstallmentsModal';
+import BankSmsPromptModal from '../components/BankSmsPromptModal';
+import {
+  loadInstallments,
+  getUpcomingInstallments,
+  syncInstallmentNotifications,
+} from '../utils/installmentHelper';
+import {
+  isBankSmsEnabled,
+  scanRecentBankSms,
+  markSmsProcessed,
+} from '../utils/bankSmsHelper';
 
 export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, externalVoiceTrigger = 0 }) => {
   const {
@@ -54,6 +66,8 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
     carryOvers,
     customAccounts,
     isCreditCardMethod,
+    addTransaction,
+    allPaymentMethods,
   } = useExpense();
 
   const cardDuesData = useMemo(() => {
@@ -93,6 +107,44 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
   const [smartModalVisible, setSmartModalVisible] = useState(false);
   const [smartModalTab, setSmartModalTab] = useState('recurring');
   const [helpModalVisible, setHelpModalVisible] = useState(false);
+  const [installmentsModalVisible, setInstallmentsModalVisible] = useState(false);
+  const [upcomingInstallments, setUpcomingInstallments] = useState([]);
+  const [smsQueue, setSmsQueue] = useState([]);
+  const [smsIndex, setSmsIndex] = useState(0);
+  const hasScannedSmsRef = useRef(false);
+
+  const refreshInstallments = async () => {
+    const list = await loadInstallments();
+    setUpcomingInstallments(getUpcomingInstallments(list, new Date(), 5));
+    syncInstallmentNotifications(list, currency, formatAmount, isArabic);
+  };
+
+  useEffect(() => {
+    if (isLoading) return;
+    refreshInstallments();
+    if (!hasScannedSmsRef.current) {
+      hasScannedSmsRef.current = true;
+      (async () => {
+        const enabled = await isBankSmsEnabled();
+        if (!enabled) return;
+        const res = await scanRecentBankSms(allPaymentMethods, 7);
+        if (res.items && res.items.length > 0) {
+          setSmsQueue(res.items);
+          setSmsIndex(0);
+        }
+      })();
+    }
+  }, [isLoading]);
+
+  const advanceSmsQueue = async (idToMark) => {
+    if (idToMark) await markSmsProcessed([idToMark]);
+    if (smsIndex + 1 < smsQueue.length) {
+      setSmsIndex((prev) => prev + 1);
+    } else {
+      setSmsQueue([]);
+      setSmsIndex(0);
+    }
+  };
   const [monthCardExpanded, setMonthCardExpanded] = useState(false);
   const [recentTxExpanded, setRecentTxExpanded] = useState(false);
   const [homeViewTrigger, setHomeViewTrigger] = useState(0);
@@ -637,6 +689,84 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
           contentContainerStyle={styles.scrollContent}
         >
           <View style={{ width: '100%' }}>
+            {/* Upcoming / Overdue Loan & Purchase Installments Reminder Banner */}
+            {upcomingInstallments.length > 0 && (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => setInstallmentsModalVisible(true)}
+                style={[
+                  {
+                    marginHorizontal: 14,
+                    marginBottom: 8,
+                    paddingHorizontal: 12,
+                    paddingVertical: 10,
+                    borderRadius: 14,
+                    backgroundColor: upcomingInstallments[0].status?.isOverdue
+                      ? '#FEE2E2'
+                      : '#EDE9FE',
+                    borderWidth: 1,
+                    borderColor: upcomingInstallments[0].status?.isOverdue
+                      ? '#FCA5A5'
+                      : '#C4B5FD',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                  },
+                  isArabic && { flexDirection: 'row-reverse' },
+                ]}
+              >
+                <MaterialCommunityIcons
+                  name="calendar-alert"
+                  size={20}
+                  color={upcomingInstallments[0].status?.isOverdue ? '#B91C1C' : '#6D28D9'}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[
+                      {
+                        fontSize: 12.5,
+                        fontWeight: '800',
+                        color: upcomingInstallments[0].status?.isOverdue ? '#991B1B' : '#5B21B6',
+                      },
+                      isArabic && { textAlign: 'right' },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {isArabic
+                      ? `تذكير قسط: ${upcomingInstallments[0].title} (${formatAmount(upcomingInstallments[0].amount)} ${currency.symbol})`
+                      : `Installment Due: ${upcomingInstallments[0].title} (${formatAmount(upcomingInstallments[0].amount)} ${currency.symbol})`}
+                  </Text>
+                  <Text
+                    style={[
+                      {
+                        fontSize: 11,
+                        color: upcomingInstallments[0].status?.isOverdue ? '#B91C1C' : '#6D28D9',
+                        marginTop: 1,
+                      },
+                      isArabic && { textAlign: 'right' },
+                    ]}
+                  >
+                    {upcomingInstallments[0].status?.isOverdue
+                      ? isArabic
+                        ? `متأخر ${Math.abs(upcomingInstallments[0].status.daysUntilDue)} يوم • اضغط للسداد أو إدارة الأقساط`
+                        : `${Math.abs(upcomingInstallments[0].status.daysUntilDue)}d overdue • Tap to manage`
+                      : upcomingInstallments[0].status?.isDueToday
+                      ? isArabic
+                        ? 'مستحق اليوم! • اضغط للسداد أو إدارة الأقساط'
+                        : 'Due today! • Tap to manage'
+                      : isArabic
+                      ? `باقي ${upcomingInstallments[0].status.daysUntilDue} يوم • اضغط لعرض الكل (${upcomingInstallments.length})`
+                      : `In ${upcomingInstallments[0].status.daysUntilDue}d • Tap to view all (${upcomingInstallments.length})`}
+                  </Text>
+                </View>
+                <MaterialCommunityIcons
+                  name={isArabic ? 'chevron-left' : 'chevron-right'}
+                  size={20}
+                  color={upcomingInstallments[0].status?.isOverdue ? '#B91C1C' : '#6D28D9'}
+                />
+              </TouchableOpacity>
+            )}
+
             {/* Main Balance Card (Spent Amount Spotlight, Net Available + Monthly Consumption %, Accounts Grid) */}
             <BalanceCard
               onOpenAddExpense={openAddExpense}
@@ -1051,6 +1181,65 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
         <ExcelSheetEntryModal
           visible={excelSheetVisible}
           onClose={() => setExcelSheetVisible(false)}
+        />
+
+        {/* Loans & Purchase Installments Modal */}
+        <InstallmentsModal
+          visible={installmentsModalVisible}
+          onClose={() => setInstallmentsModalVisible(false)}
+          isArabic={isArabic}
+          currency={currency}
+          formatAmount={formatAmount}
+          paymentMethods={allPaymentMethods}
+          onChanged={() => refreshInstallments()}
+          onPayAndLogExpense={(payload) => {
+            addTransaction({
+              type: 'expense',
+              amount: payload.amount,
+              paymentMethod: payload.paymentMethod,
+              categoryId: payload.categoryId || 'bills',
+              note: payload.note,
+              date: new Date().toISOString().split('T')[0],
+            });
+          }}
+        />
+
+        {/* Bank SMS Prompt Modal */}
+        <BankSmsPromptModal
+          visible={smsQueue.length > 0}
+          items={smsQueue}
+          currentIndex={smsIndex}
+          isArabic={isArabic}
+          currency={currency}
+          formatAmount={formatAmount}
+          onAcceptExpense={(item) => {
+            addTransaction({
+              type: 'expense',
+              amount: item.amount,
+              paymentMethod: item.paymentMethod || 'dc',
+              categoryId: 'misc',
+              note: item.note,
+              date: item.dateStr,
+            });
+            advanceSmsQueue(item.id);
+          }}
+          onAcceptIncome={(item) => {
+            addTransaction({
+              type: 'income',
+              amount: item.amount,
+              paymentMethod: item.paymentMethod || 'dc',
+              categoryId: 'other_inc',
+              note: item.note,
+              date: item.dateStr,
+            });
+            advanceSmsQueue(item.id);
+          }}
+          onIgnore={(item) => advanceSmsQueue(item.id)}
+          onDismissAll={async () => {
+            await markSmsProcessed(smsQueue.map((i) => i.id));
+            setSmsQueue([]);
+            setSmsIndex(0);
+          }}
         />
 
         {/* Startup Credit Card Due Reminder Modal */}

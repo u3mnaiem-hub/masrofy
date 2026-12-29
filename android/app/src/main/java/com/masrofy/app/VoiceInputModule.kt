@@ -17,6 +17,8 @@ import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.provider.Telephony
+import androidx.core.content.ContextCompat
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -1302,6 +1304,74 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
                     }
                 }
                 try { track?.release() } catch (_: Exception) {}
+            }
+        }.start()
+    }
+
+    @ReactMethod
+    fun hasSmsPermission(promise: Promise) {
+        try {
+            val granted = ContextCompat.checkSelfPermission(
+                reactContext,
+                android.Manifest.permission.READ_SMS
+            ) == PackageManager.PERMISSION_GRANTED
+            promise.resolve(granted)
+        } catch (e: Exception) {
+            promise.resolve(false)
+        }
+    }
+
+    @ReactMethod
+    fun readRecentBankSms(sinceTimestampMs: Double, maxCount: Int, promise: Promise) {
+        Thread {
+            try {
+                val granted = ContextCompat.checkSelfPermission(
+                    reactContext,
+                    android.Manifest.permission.READ_SMS
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!granted) {
+                    promise.resolve(Arguments.createArray())
+                    return@Thread
+                }
+
+                val limit = if (maxCount in 1..200) maxCount else 60
+                val minTs = sinceTimestampMs.toLong()
+                val projection = arrayOf(
+                    Telephony.Sms._ID,
+                    Telephony.Sms.ADDRESS,
+                    Telephony.Sms.BODY,
+                    Telephony.Sms.DATE
+                )
+                val selection = "${Telephony.Sms.DATE} >= ?"
+                val selectionArgs = arrayOf(minTs.toString())
+                val sortOrder = "${Telephony.Sms.DATE} DESC"
+
+                val result = Arguments.createArray()
+                reactContext.contentResolver.query(
+                    Telephony.Sms.Inbox.CONTENT_URI,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    sortOrder
+                )?.use { cursor ->
+                    val idIdx = cursor.getColumnIndex(Telephony.Sms._ID)
+                    val addrIdx = cursor.getColumnIndex(Telephony.Sms.ADDRESS)
+                    val bodyIdx = cursor.getColumnIndex(Telephony.Sms.BODY)
+                    val dateIdx = cursor.getColumnIndex(Telephony.Sms.DATE)
+                    var count = 0
+                    while (cursor.moveToNext() && count < limit) {
+                        val map = Arguments.createMap()
+                        map.putString("id", if (idIdx >= 0) cursor.getString(idIdx) ?: "" else "")
+                        map.putString("address", if (addrIdx >= 0) cursor.getString(addrIdx) ?: "" else "")
+                        map.putString("body", if (bodyIdx >= 0) cursor.getString(bodyIdx) ?: "" else "")
+                        map.putDouble("date", if (dateIdx >= 0) cursor.getLong(dateIdx).toDouble() else 0.0)
+                        result.pushMap(map)
+                        count += 1
+                    }
+                }
+                promise.resolve(result)
+            } catch (e: Exception) {
+                promise.resolve(Arguments.createArray())
             }
         }.start()
     }

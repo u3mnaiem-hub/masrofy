@@ -270,7 +270,7 @@ const CATEGORY_SYNONYMS_BY_ID = {
 const STOP_TOKENS = new Set([
   'و', 'في', 'من', 'علي', 'عن', 'الي', 'ب', 'ل', 'ك', 'مصروف', 'مصاريف',
   'بند', 'جنيه', 'جنيهات', 'ج', 'م', 'صرفت', 'دفعت', 'سجل', 'حساب', 'كارت',
-  'بنك', 'كاش', 'نقدي', 'ائتمان', 'كريديت', 'ديبت', 'فيزا',
+  'بنك', 'كاش', 'نقدي', 'ائتمان', 'كريديت', 'ديبت', 'ديبيت', 'دبيت', 'debit', 'فيزا',
   'انستاباي', 'انستا', 'باي', 'instapay',
 ]);
 
@@ -717,7 +717,7 @@ export const buildQuestionForSlot = (slot, paymentMethods = [], categories = [])
     case 'category':
       return 'ما هو بند الصرف؟';
     case 'payment_method':
-      return 'كاش ولا حساب بنكي ولا كارت ائتمان؟';
+      return 'كاش ولا حساب بنكي (ديبيت) ولا كارت ائتمان؟';
     case 'credit_card': {
       const cards = getCreditCardsList(paymentMethods);
       const names = cards

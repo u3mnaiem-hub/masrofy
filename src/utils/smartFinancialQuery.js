@@ -507,7 +507,7 @@ export const extractPaymentMethodFilter = (rawText = '', allPaymentMethods = [])
   }
 
   // 5. Bank / Debit group
-  if (/(حساب بنكي|الحساب البنكي|ديبيت|ديبت|bank account|debit)/i.test(norm)) {
+  if (/(حساب بنكي|الحساب البنكي|ديبيت|ديبت|دبيت|bank account|debit)/i.test(norm)) {
     return {
       type: 'group',
       group: 'debit',
