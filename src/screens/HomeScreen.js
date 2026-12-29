@@ -41,6 +41,7 @@ import {
   getUpcomingInstallments,
   syncInstallmentNotifications,
 } from '../utils/installmentHelper';
+import { ensureFirstLaunchMicPermission } from '../utils/voiceAssistant';
 import {
   isBankSmsEnabled,
   ensureFirstLaunchSmsPermission,
@@ -128,6 +129,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
     try {
       if (askFirstLaunch) {
         await ensureFirstLaunchSmsPermission();
+        await ensureFirstLaunchMicPermission();
       }
       const enabled = await isBankSmsEnabled();
       if (!enabled) return;

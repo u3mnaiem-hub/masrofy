@@ -1,4 +1,4 @@
-import { NativeModules, NativeEventEmitter, PermissionsAndroid, Platform } from 'react-native';
+import { NativeModules, NativeEventEmitter, PermissionsAndroid, Platform, Alert, Linking } from 'react-native';
 import {
   BUDGET_BLINK_THRESHOLD_PERCENT,
   BUDGET_BLINK_DURATION_MS,
@@ -70,6 +70,64 @@ export const isVoiceInputAvailable = async () => {
 };
 
 /**
+ * Requests RECORD_AUDIO permission safely, guiding the user to App Settings if permanently denied/revoked.
+ */
+const ensureMicrophonePermission = async (message) => {
+  if (Platform.OS !== 'android') return false;
+  const already = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
+  if (already) return true;
+
+  const granted = await PermissionsAndroid.request(
+    PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+    {
+      title: 'صلاحية الميكروفون',
+      message: message || 'يحتاج تطبيق مصروفي إلى الميكروفون للاستماع إلى أوامرك الصوتية.',
+      buttonPositive: 'سماح',
+      buttonNegative: 'إلغاء',
+    }
+  );
+
+  if (granted === PermissionsAndroid.RESULTS.GRANTED) {
+    return true;
+  }
+
+  if (granted === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) {
+    Alert.alert(
+      'صلاحية الميكروفون مقفولة',
+      'تم رفض إذن الميكروفون من قبل. افتح إعدادات التطبيق وفعّل الميكروفون عشان المساعد الصوتي يسمعك.',
+      [
+        { text: 'إلغاء', style: 'cancel' },
+        { text: 'فتح الإعدادات', onPress: () => Linking.openSettings().catch(() => {}) },
+      ]
+    );
+  }
+  return false;
+};
+
+/**
+ * Prompts once on first launch for RECORD_AUDIO permission if not yet granted.
+ */
+export const ensureFirstLaunchMicPermission = async () => {
+  if (Platform.OS !== 'android') return false;
+  try {
+    const already = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
+    if (already) return true;
+    const result = await PermissionsAndroid.request(
+      PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+      {
+        title: 'صلاحية الميكروفون',
+        message: 'يحتاج تطبيق مصروفي إلى صلاحية الميكروفون للاستماع إلى أوامرك الصوتية وتسجيل المصروفات بالصوت.',
+        buttonPositive: 'سماح',
+        buttonNegative: 'لاحقاً',
+      }
+    );
+    return result === PermissionsAndroid.RESULTS.GRANTED;
+  } catch {
+    return false;
+  }
+};
+
+/**
  * Requests RECORD_AUDIO permission and starts native SpeechRecognizer.
  */
 export const startNativeVoiceListening = async (languageCode = VOICE_RECOGNITION_CONFIG.LOCALE_PRIMARY) => {
@@ -77,17 +135,10 @@ export const startNativeVoiceListening = async (languageCode = VOICE_RECOGNITION
     throw new Error('Native voice input is only supported on Android builds');
   }
 
-  const granted = await PermissionsAndroid.request(
-    PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-    {
-      title: 'صلاحية الميكروفون',
-      message: 'يحتاج تطبيق مصروفي إلى الميكروفون للاستماع إلى أوامر إدخال المصروفات بالصوت.',
-      buttonPositive: 'سماح',
-      buttonNegative: 'إلغاء',
-    }
+  const ok = await ensureMicrophonePermission(
+    'يحتاج تطبيق مصروفي إلى الميكروفون للاستماع إلى أوامر إدخال المصروفات بالصوت.'
   );
-
-  if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+  if (!ok) {
     throw new Error('تم رفض صلاحية الميكروفون');
   }
 
@@ -102,17 +153,10 @@ export const startSingleShotVoiceListening = async (languageCode = VOICE_RECOGNI
     throw new Error('Native voice input is only supported on Android builds');
   }
 
-  const granted = await PermissionsAndroid.request(
-    PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-    {
-      title: 'صلاحية الميكروفون',
-      message: 'يحتاج تطبيق مصروفي إلى الميكروفون للاستماع إلى أسئلتك وأوامرك الصوتية.',
-      buttonPositive: 'سماح',
-      buttonNegative: 'إلغاء',
-    }
+  const ok = await ensureMicrophonePermission(
+    'يحتاج تطبيق مصروفي إلى الميكروفون للاستماع إلى أسئلتك وأوامرك الصوتية.'
   );
-
-  if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+  if (!ok) {
     throw new Error('تم رفض صلاحية الميكروفون');
   }
 
