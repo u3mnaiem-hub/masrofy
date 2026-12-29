@@ -15,6 +15,7 @@ import {
 
 export const BANK_SMS_ENABLED_KEY = '@masrofy_bank_sms_enabled_v1';
 export const BANK_SMS_ENABLED_AT_KEY = '@masrofy_bank_sms_enabled_at_v1';
+export const BANK_SMS_PROMPTED_KEY = '@masrofy_bank_sms_prompted_v1';
 export const BANK_SMS_PROCESSED_KEY = '@masrofy_bank_sms_processed_v1';
 
 export {
@@ -107,6 +108,29 @@ export const requestSmsPermission = async () => {
     return result === PermissionsAndroid.RESULTS.GRANTED;
   } catch {
     return false;
+  }
+};
+
+/**
+ * Prompts the user ONCE on first install/launch for READ_SMS permission.
+ * If granted, automatically enables Bank SMS reading starting from today.
+ */
+export const ensureFirstLaunchSmsPermission = async () => {
+  if (Platform.OS !== 'android') return { granted: false, prompted: false };
+  try {
+    const alreadyPrompted = await AsyncStorage.getItem(BANK_SMS_PROMPTED_KEY);
+    if (alreadyPrompted === '1') {
+      const hasPerm = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_SMS);
+      return { granted: hasPerm, prompted: false };
+    }
+    await AsyncStorage.setItem(BANK_SMS_PROMPTED_KEY, '1');
+    const granted = await requestSmsPermission();
+    if (granted) {
+      await setBankSmsEnabled(true);
+    }
+    return { granted, prompted: true };
+  } catch {
+    return { granted: false, prompted: false };
   }
 };
 

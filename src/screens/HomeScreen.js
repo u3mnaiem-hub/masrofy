@@ -42,6 +42,7 @@ import {
 } from '../utils/installmentHelper';
 import {
   isBankSmsEnabled,
+  ensureFirstLaunchSmsPermission,
   scanRecentBankSms,
   markSmsProcessed,
 } from '../utils/bankSmsHelper';
@@ -125,6 +126,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
     if (!hasScannedSmsRef.current) {
       hasScannedSmsRef.current = true;
       (async () => {
+        await ensureFirstLaunchSmsPermission();
         const enabled = await isBankSmsEnabled();
         if (!enabled) return;
         const res = await scanRecentBankSms(allPaymentMethods, 7);
@@ -1213,13 +1215,14 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
           currency={currency}
           formatAmount={formatAmount}
           paymentMethods={allPaymentMethods}
-          onAcceptExpense={(item, chosenPaymentMethod) => {
+          categories={allExpenseCategories}
+          onAcceptExpense={(item, chosenPaymentMethod, chosenCategoryId) => {
             if (!chosenPaymentMethod) return;
             addTransaction({
               type: 'expense',
               amount: item.amount,
               paymentMethod: chosenPaymentMethod,
-              categoryId: 'misc',
+              categoryId: chosenCategoryId || 'misc',
               note: item.note,
               date: item.dateStr,
             });
