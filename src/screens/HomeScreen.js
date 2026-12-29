@@ -13,6 +13,7 @@ import {
   DevSettings,
   NativeModules,
   BackHandler,
+  AppState,
 } from 'react-native';
 
 const GOLD_LOGO_IMAGE = require('../../assets/masrofy-new-logo.jpg');
@@ -113,6 +114,31 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
   const [smsQueue, setSmsQueue] = useState([]);
   const [smsIndex, setSmsIndex] = useState(0);
   const hasScannedSmsRef = useRef(false);
+  const isScanningSmsRef = useRef(false);
+  const appStateRef = useRef(AppState.currentState);
+  const smsQueueLenRef = useRef(0);
+  smsQueueLenRef.current = smsQueue.length;
+  const allPaymentMethodsRef = useRef(allPaymentMethods);
+  allPaymentMethodsRef.current = allPaymentMethods;
+
+  const runBankSmsScan = async ({ askFirstLaunch = false } = {}) => {
+    if (isScanningSmsRef.current || smsQueueLenRef.current > 0) return;
+    isScanningSmsRef.current = true;
+    try {
+      if (askFirstLaunch) {
+        await ensureFirstLaunchSmsPermission();
+      }
+      const enabled = await isBankSmsEnabled();
+      if (!enabled) return;
+      const res = await scanRecentBankSms(allPaymentMethodsRef.current, 7);
+      if (res.items && res.items.length > 0) {
+        setSmsQueue(res.items);
+        setSmsIndex(0);
+      }
+    } finally {
+      isScanningSmsRef.current = false;
+    }
+  };
 
   const refreshInstallments = async () => {
     const list = await loadInstallments();
@@ -125,17 +151,26 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
     refreshInstallments();
     if (!hasScannedSmsRef.current) {
       hasScannedSmsRef.current = true;
-      (async () => {
-        await ensureFirstLaunchSmsPermission();
-        const enabled = await isBankSmsEnabled();
-        if (!enabled) return;
-        const res = await scanRecentBankSms(allPaymentMethods, 7);
-        if (res.items && res.items.length > 0) {
-          setSmsQueue(res.items);
-          setSmsIndex(0);
-        }
-      })();
+      runBankSmsScan({ askFirstLaunch: true });
     }
+  }, [isLoading]);
+
+  useEffect(() => {
+    if (isLoading) return undefined;
+    const sub = AppState.addEventListener('change', (nextState) => {
+      const prevState = appStateRef.current;
+      appStateRef.current = nextState;
+      if (
+        prevState &&
+        prevState.match(/inactive|background/) &&
+        nextState === 'active'
+      ) {
+        runBankSmsScan({ askFirstLaunch: false });
+      }
+    });
+    return () => {
+      sub.remove();
+    };
   }, [isLoading]);
 
   const advanceSmsQueue = async (idToMark) => {
