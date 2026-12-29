@@ -1,9 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
+  TouchableOpacity,
+  Modal,
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,6 +32,25 @@ export const InsightsScreen = () => {
   } = useExpense();
 
   const { width: winWidth } = useWindowDimensions();
+  const [selectedCategoryItem, setSelectedCategoryItem] = useState(null);
+
+  const selectedCategoryTransactions = useMemo(() => {
+    if (!selectedCategoryItem?.category?.id) return [];
+    const targetId = selectedCategoryItem.category.id;
+    return [...monthTransactions]
+      .filter(
+        (t) =>
+          t.type === 'expense' &&
+          t.categoryId === targetId &&
+          t.categoryId !== 'switch' &&
+          t.categoryId !== 'cc_pyd'
+      )
+      .sort((a, b) => {
+        const cmp = (b.date || '').localeCompare(a.date || '');
+        if (cmp !== 0) return cmp;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+  }, [selectedCategoryItem, monthTransactions]);
 
   // Top 10 single biggest expenses (excluding switch and cc_pyd)
   const top10Expenses = useMemo(() => {
@@ -445,13 +466,17 @@ export const InsightsScreen = () => {
               {isArabic ? 'أين تذهب الأموال؟' : 'Where the Money Goes'}
             </Text>
             <Text style={[styles.cardSub, isDarkMode && { color: themeColors.textSecondary }]}>
-              {isArabic ? 'أكثر البنود استهلاكاً بالأرقام والنسب' : 'Top spending categories by amount & share'}
+              {isArabic
+                ? 'أكثر البنود استهلاكاً — اضغط على أي بند لعرض معاملاته هذا الشهر'
+                : 'Top spending categories — tap any category to view this month’s transactions'}
             </Text>
           </View>
 
           {/* Top Category Callout — Compact crisp typography so 100% of Arabic & English text fits cleanly */}
           {topCategory && (
-            <View
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() => setSelectedCategoryItem(topCategory)}
               style={[
                 styles.topCallout,
                 { gap: 8, paddingHorizontal: 10, paddingVertical: 10 },
@@ -488,7 +513,7 @@ export const InsightsScreen = () => {
                   {Math.round(topCategory.percentage)}% {isArabic ? 'من الصرف' : 'of spend'}
                 </Text>
               </View>
-            </View>
+            </TouchableOpacity>
           )}
 
           {/* All Categories Bars */}
@@ -500,7 +525,12 @@ export const InsightsScreen = () => {
                 ? (idx % 2 === 0 ? themeColors.primary : themeColors.info)
                 : item.category.color;
               return (
-                <View key={item.category.id} style={styles.catItemRow}>
+                <TouchableOpacity
+                  key={item.category.id}
+                  activeOpacity={0.7}
+                  onPress={() => setSelectedCategoryItem(item)}
+                  style={styles.catItemRow}
+                >
                   <View style={[styles.catTopRow, isArabic && { flexDirection: 'row-reverse' }]}>
                     <View style={[styles.catLeftInfo, { flex: 1, minWidth: 0 }, isArabic && { flexDirection: 'row-reverse' }]}>
                       <View style={[styles.colorDot, { backgroundColor: barColor }]} />
@@ -511,6 +541,11 @@ export const InsightsScreen = () => {
                     <View style={[styles.catRightInfo, isArabic && { flexDirection: 'row-reverse' }]}>
                       <Text style={[styles.catAmtText, isDarkMode && { color: themeColors.textPrimary }]}>{formatAmount(item.total)} {currency.symbol}</Text>
                       <Text style={[styles.catPctText, isDarkMode && { color: themeColors.textSecondary }]}>({Math.round(item.percentage)}%)</Text>
+                      <MaterialCommunityIcons
+                        name={isArabic ? 'chevron-left' : 'chevron-right'}
+                        size={16}
+                        color={isDarkMode ? themeColors.textSecondary : COLORS.textMuted}
+                      />
                     </View>
                   </View>
 
@@ -525,7 +560,7 @@ export const InsightsScreen = () => {
                       ]}
                     />
                   </View>
-                </View>
+                </TouchableOpacity>
               );
             })}
           </View>
@@ -952,6 +987,232 @@ export const InsightsScreen = () => {
           </View>
         </ScrollView>
       </ScrollView>
+
+      {/* Category Transactions Drill-down Modal */}
+      <Modal
+        visible={Boolean(selectedCategoryItem)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedCategoryItem(null)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            justifyContent: 'flex-end',
+          }}
+        >
+          <View
+            style={{
+              maxHeight: '78%',
+              backgroundColor: isDarkMode ? themeColors.surface : '#FFFFFF',
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              padding: 18,
+              borderTopWidth: 1,
+              borderColor: isDarkMode ? themeColors.border : '#E2E8F0',
+            }}
+          >
+            {selectedCategoryItem && (
+              <>
+                <View
+                  style={[
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: 12,
+                      paddingBottom: 10,
+                      borderBottomWidth: 1,
+                      borderBottomColor: isDarkMode ? themeColors.border : '#E2E8F0',
+                    },
+                    isArabic && { flexDirection: 'row-reverse' },
+                  ]}
+                >
+                  <View
+                    style={[
+                      { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 },
+                      isArabic && { flexDirection: 'row-reverse' },
+                    ]}
+                  >
+                    <View
+                      style={{
+                        width: 38,
+                        height: 38,
+                        borderRadius: 12,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: isDarkMode
+                          ? themeColors.primaryLight
+                          : selectedCategoryItem.category.bgColor || '#F1F5F9',
+                      }}
+                    >
+                      <MaterialCommunityIcons
+                        name={selectedCategoryItem.category.icon || 'tag-outline'}
+                        size={20}
+                        color={isDarkMode ? themeColors.primary : selectedCategoryItem.category.color || COLORS.primary}
+                      />
+                    </View>
+                    <View style={[{ flex: 1, minWidth: 0 }, isArabic && { alignItems: 'flex-end' }]}>
+                      <Text
+                        style={{
+                          fontSize: 15,
+                          fontWeight: '800',
+                          color: isDarkMode ? themeColors.textPrimary : '#0F172A',
+                        }}
+                        numberOfLines={1}
+                      >
+                        {selectedCategoryItem.category.name}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 12,
+                          color: isDarkMode ? themeColors.textSecondary : '#64748B',
+                          marginTop: 2,
+                        }}
+                      >
+                        {isArabic
+                          ? `${selectedCategoryTransactions.length} معاملة هذا الشهر • ${formatAmount(selectedCategoryItem.total)} ${currency.symbol} (${Math.round(selectedCategoryItem.percentage)}%)`
+                          : `${selectedCategoryTransactions.length} transactions this month • ${formatAmount(selectedCategoryItem.total)} ${currency.symbol} (${Math.round(selectedCategoryItem.percentage)}%)`}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <TouchableOpacity
+                    onPress={() => setSelectedCategoryItem(null)}
+                    style={{
+                      padding: 6,
+                      borderRadius: 10,
+                      backgroundColor: isDarkMode ? themeColors.surfaceSecondary : '#F1F5F9',
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name="close"
+                      size={20}
+                      color={isDarkMode ? themeColors.textPrimary : '#334155'}
+                    />
+                  </TouchableOpacity>
+                </View>
+
+                {selectedCategoryTransactions.length === 0 ? (
+                  <Text
+                    style={{
+                      textAlign: 'center',
+                      paddingVertical: 28,
+                      fontSize: 13,
+                      color: isDarkMode ? themeColors.textSecondary : '#64748B',
+                    }}
+                  >
+                    {isArabic
+                      ? 'لا توجد معاملات مسجلة لهذا البند هذا الشهر.'
+                      : 'No transactions recorded for this category this month.'}
+                  </Text>
+                ) : (
+                  <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 12 }}>
+                    {selectedCategoryTransactions.map((tx) => {
+                      const accObj = getAccountById ? getAccountById(tx.paymentMethod) : null;
+                      const pmLabel = accObj
+                        ? (isArabic ? (accObj.shortNameAr || accObj.nameAr || accObj.displayName) : (accObj.shortName || accObj.name || accObj.displayName))
+                        : tx.paymentMethod;
+                      return (
+                        <View
+                          key={tx.id}
+                          style={[
+                            {
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              paddingVertical: 10,
+                              borderBottomWidth: 1,
+                              borderBottomColor: isDarkMode ? themeColors.border : '#F1F5F9',
+                              gap: 10,
+                            },
+                            isArabic && { flexDirection: 'row-reverse' },
+                          ]}
+                        >
+                          <View style={[{ flex: 1, minWidth: 0 }, isArabic && { alignItems: 'flex-end' }]}>
+                            <Text
+                              style={{
+                                fontSize: 13,
+                                fontWeight: '700',
+                                color: isDarkMode ? themeColors.textPrimary : '#0F172A',
+                                textAlign: isArabic ? 'right' : 'left',
+                              }}
+                              numberOfLines={2}
+                            >
+                              {tx.note?.trim() || selectedCategoryItem.category.name}
+                            </Text>
+                            <View
+                              style={[
+                                { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+                                isArabic && { flexDirection: 'row-reverse' },
+                              ]}
+                            >
+                              <Text
+                                style={{
+                                  fontSize: 11,
+                                  color: isDarkMode ? themeColors.textSecondary : '#64748B',
+                                }}
+                              >
+                                {tx.date}
+                              </Text>
+                              {Boolean(pmLabel) && (
+                                <View
+                                  style={{
+                                    paddingHorizontal: 7,
+                                    paddingVertical: 2,
+                                    borderRadius: 6,
+                                    backgroundColor: isDarkMode ? themeColors.surfaceSecondary : '#EFF6FF',
+                                  }}
+                                >
+                                  <Text
+                                    style={{
+                                      fontSize: 10.5,
+                                      fontWeight: '700',
+                                      color: isDarkMode ? themeColors.primary : '#1D4ED8',
+                                    }}
+                                  >
+                                    {pmLabel}
+                                  </Text>
+                                </View>
+                              )}
+                            </View>
+                          </View>
+
+                          <Text
+                            style={{
+                              fontSize: 14,
+                              fontWeight: '800',
+                              color: isDarkMode ? themeColors.expense : '#DC2626',
+                            }}
+                          >
+                            {formatAmount(tx.amount)} {currency.symbol}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </ScrollView>
+                )}
+
+                <TouchableOpacity
+                  onPress={() => setSelectedCategoryItem(null)}
+                  style={{
+                    marginTop: 10,
+                    paddingVertical: 11,
+                    borderRadius: 12,
+                    alignItems: 'center',
+                    backgroundColor: isDarkMode ? themeColors.primary : COLORS.primaryDark,
+                  }}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>
+                    {isArabic ? 'إغلاق' : 'Close'}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
