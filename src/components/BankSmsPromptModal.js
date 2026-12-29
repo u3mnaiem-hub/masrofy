@@ -159,7 +159,7 @@ export default function BankSmsPromptModal({
     onAcceptExpense(current, selectedPmId, catId);
   };
 
-  const listenForCategory = async (sessionId, delayMs = 280) => {
+  const listenForCategory = async (sessionId, delayMs = 350) => {
     if (!isMountedRef.current || activeSessionRef.current !== sessionId) return;
 
     if (unsubVoiceRef.current) {
@@ -169,10 +169,7 @@ export default function BankSmsPromptModal({
       unsubVoiceRef.current = null;
     }
 
-    // Ensure any previous SpeechRecognizer session & TTS audio focus fully release on Android
-    try {
-      await stopNativeVoiceListening();
-    } catch {}
+    stopSpeech();
     if (delayMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
@@ -226,20 +223,21 @@ export default function BankSmsPromptModal({
           );
         }
       },
-      onError: () => {
+      onError: (err) => {
         if (handled || !isMountedRef.current || activeSessionRef.current !== sessionId) return;
         handled = true;
         setVoiceListening(false);
+        const errDetail = err?.message || (err?.code !== undefined ? `(${err.code})` : '');
         if (retryCountRef.current < 1) {
           retryCountRef.current += 1;
           setVoiceStatus(isArabic ? 'جاري إعادة فتح الميكروفون... قول اسم البند' : 'Reopening mic… say the category');
-          listenForCategory(sessionId, 450);
+          listenForCategory(sessionId, 550);
           return;
         }
         setVoiceStatus(
           isArabic
-            ? 'اختر البند من القائمة بالأسفل أو اضغط الميكروفون للمحاولة مجدداً.'
-            : 'Pick a category below or tap the mic to try again.'
+            ? `${errDetail ? errDetail + ' — ' : ''}اضغط المايك للتحدث مباشرة أو اختر البند يدوياً.`
+            : `${errDetail ? errDetail + ' — ' : ''}Tap the mic to speak directly or pick a category below.`
         );
       },
       onEnd: () => {
@@ -249,17 +247,30 @@ export default function BankSmsPromptModal({
     });
 
     try {
+      setVoiceListening(true);
+      setVoiceStatus(isArabic ? 'جاري فتح الميكروفون...' : 'Starting mic…');
       await startSingleShotVoiceListening(isArabic ? 'ar-EG' : 'en-US');
-    } catch {
+    } catch (err) {
       if (isMountedRef.current && activeSessionRef.current === sessionId) {
         setVoiceListening(false);
+        const msg = err?.message || '';
         setVoiceStatus(
           isArabic
-            ? 'تعذر فتح الميكروفون — اختر البند يدوياً من القائمة بالأسفل.'
-            : 'Could not open mic — please pick a category below.'
+            ? `${msg ? msg + ' — ' : ''}تعذر فتح الميكروفون، اختر البند يدوياً.`
+            : `${msg ? msg + ' — ' : ''}Could not open mic — please pick a category below.`
         );
       }
     }
+  };
+
+  const listenDirectlyWithoutTts = () => {
+    cleanupVoice();
+    const mySession = activeSessionRef.current;
+    retryCountRef.current = 0;
+    setHeardText('');
+    setAskingCategory(true);
+    setVoiceStatus(isArabic ? 'أنا سامعك... قول اسم البند' : 'Listening… say the category');
+    listenForCategory(mySession, 100);
   };
 
   const startVoiceCategoryPrompt = () => {
@@ -275,7 +286,7 @@ export default function BankSmsPromptModal({
       language: isArabic ? 'ar' : 'en',
       onDone: () => {
         if (activeSessionRef.current === mySession) {
-          listenForCategory(mySession, 350);
+          listenForCategory(mySession, 500);
         }
       },
     });
@@ -324,7 +335,7 @@ export default function BankSmsPromptModal({
                       : 'Account Statement Alert'
                   : askingCategory
                     ? isArabic
-                      ? 'اسجله تحت بند ايه؟'
+                      ? 'عاوز تسجله تحت بند إيه؟'
                       : 'Which category?'
                     : isArabic
                       ? 'رسالة بنكية جديدة'
@@ -358,11 +369,11 @@ export default function BankSmsPromptModal({
                 </Text>
                 <TouchableOpacity
                   style={styles.retryMicBtn}
-                  onPress={startVoiceCategoryPrompt}
+                  onPress={listenDirectlyWithoutTts}
                 >
-                  <MaterialCommunityIcons name="refresh" size={16} color="#FFFFFF" />
+                  <MaterialCommunityIcons name="microphone" size={16} color="#FFFFFF" />
                   <Text style={styles.retryMicBtnText}>
-                    {isArabic ? 'إعادة التحدث' : 'Speak'}
+                    {isArabic ? 'تحدث الآن' : 'Speak'}
                   </Text>
                 </TouchableOpacity>
               </View>
