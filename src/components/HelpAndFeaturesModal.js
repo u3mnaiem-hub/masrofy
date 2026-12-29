@@ -69,8 +69,8 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
           icon: 'calendar-refresh-outline',
           color: '#0D9488',
           bg: '#F0FDFA',
-          title: 'الفواتير المتكررة وأقساط القروض والمشتريات',
-          desc: 'نظّم التزاماتك بدون أي نسيان:\n• «فواتير متكررة 📅»: سجّل التزاماتك الشهرية الثابتة (إنترنت، كهرباء، إيجار) بقيمتها ويوم استحقاقها.\n• «أقساط القروض والمشتريات»: أضف كل أقساطك مع عدد الأشهر المتبقية ليصلك تنبيه تلقائي قبل موعد السداد وفي يومه، مع خيار السداد وتسجيل المصروف بضغطة زر.',
+          title: 'الفواتير المتكررة وأقساط القروض وتقسيط الكارت',
+          desc: 'نظّم التزاماتك بدون أي نسيان:\n• «فواتير متكررة 📅»: سجّل التزاماتك الشهرية الثابتة (إنترنت، كهرباء، إيجار) بقيمتها ويوم استحقاقها.\n• «أقساط القروض وتقسيط الكارت»: أضف كل أقساط قروضك وتقسيط بطاقات الائتمان والمشتريات المقسطة مع قيمة القسط ويوم الاستحقاق وعدد الأشهر المتبقية ليصلك تنبيه تلقائي قبل موعد السداد وفي يومه، مع خيار السداد وتسجيل المصروف بضغطة زر.',
         },
         {
           step: '7',
@@ -173,8 +173,8 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
         {
           icon: 'calendar-clock',
           color: '#7C3AED',
-          title: 'متابعة وتذكير أقساط القروض والمشتريات المقسطة',
-          desc: 'لا غرامات تأخير بعد اليوم! أضف أقساط قروضك ومشترياتك المقسطة وتابع الأشهر المتبقية مع إشعارات تلقائية قبل الموعد وفي يوم الاستحقاق، وشريط تنبيه واضح بالرئيسية، وزر «تم السداد» لتسجيل القسط كمصروف فوراً.',
+          title: 'متابعة وتذكير أقساط القروض وتقسيط الكارت',
+          desc: 'لا غرامات تأخير بعد اليوم! أضف أقساط قروضك وتقسيط الكارت (المشتريات المقسطة) وتابع الأشهر المتبقية مع إشعارات تلقائية قبل الموعد وفي يوم الاستحقاق، وشريط تنبيه واضح بالرئيسية، وزر «تم السداد» لتسجيل القسط كمصروف فوراً.',
         },
         {
           icon: 'credit-card-multiple-outline',
@@ -253,8 +253,8 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
         {
           icon: 'calendar-clock',
           color: '#7C3AED',
-          title: 'Loan & Installment Purchase Reminders',
-          desc: 'Track monthly loans and installment plans, remaining months, automated pre-due notifications, a Home screen alert banner, and one-tap paid + expense logging.',
+          title: 'Loan & Card Installment Reminders',
+          desc: 'Track monthly loans, card installment plans, and remaining months with automated pre-due notifications, a Home screen alert banner, and one-tap paid + expense logging.',
         },
         {
           icon: 'credit-card-multiple-outline',
