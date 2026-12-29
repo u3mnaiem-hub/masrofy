@@ -159,7 +159,7 @@ export default function BankSmsPromptModal({
     onAcceptExpense(current, selectedPmId, catId);
   };
 
-  const listenForCategory = async (sessionId) => {
+  const listenForCategory = async (sessionId, delayMs = 280) => {
     if (!isMountedRef.current || activeSessionRef.current !== sessionId) return;
 
     if (unsubVoiceRef.current) {
@@ -168,6 +168,15 @@ export default function BankSmsPromptModal({
       } catch {}
       unsubVoiceRef.current = null;
     }
+
+    // Ensure any previous SpeechRecognizer session & TTS audio focus fully release on Android
+    try {
+      await stopNativeVoiceListening();
+    } catch {}
+    if (delayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+    if (!isMountedRef.current || activeSessionRef.current !== sessionId) return;
 
     let handled = false;
     unsubVoiceRef.current = subscribeVoiceEvents({
@@ -205,7 +214,7 @@ export default function BankSmsPromptModal({
             language: isArabic ? 'ar' : 'en',
             onDone: () => {
               if (activeSessionRef.current === sessionId) {
-                listenForCategory(sessionId);
+                listenForCategory(sessionId, 350);
               }
             },
           });
@@ -221,6 +230,12 @@ export default function BankSmsPromptModal({
         if (handled || !isMountedRef.current || activeSessionRef.current !== sessionId) return;
         handled = true;
         setVoiceListening(false);
+        if (retryCountRef.current < 1) {
+          retryCountRef.current += 1;
+          setVoiceStatus(isArabic ? 'جاري إعادة فتح الميكروفون... قول اسم البند' : 'Reopening mic… say the category');
+          listenForCategory(sessionId, 450);
+          return;
+        }
         setVoiceStatus(
           isArabic
             ? 'اختر البند من القائمة بالأسفل أو اضغط الميكروفون للمحاولة مجدداً.'
@@ -253,14 +268,14 @@ export default function BankSmsPromptModal({
     retryCountRef.current = 0;
     setHeardText('');
     setAskingCategory(true);
-    const question = isArabic ? 'اسجله تحت بند ايه؟' : 'Which category should I record this under?';
+    const question = isArabic ? 'عاوز تسجله تحت بند إيه؟' : 'Which category should I record this under?';
     setVoiceStatus(question);
 
     speakText(question, {
       language: isArabic ? 'ar' : 'en',
       onDone: () => {
         if (activeSessionRef.current === mySession) {
-          listenForCategory(mySession);
+          listenForCategory(mySession, 350);
         }
       },
     });
