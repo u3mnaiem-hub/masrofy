@@ -198,7 +198,7 @@ export const ExpenseProvider = ({ children }) => {
   const [carryOvers, setCarryOvers] = useState(INITIAL_CARRY_OVERS);
   const [alertPrefs, setAlertPrefs] = useState(INITIAL_ALERT_PREFS);
   const [currency, setCurrencyState] = useState(DEFAULT_CURRENCY);
-  const [language, setLanguageState] = useState('en');
+  const [language, setLanguageState] = useState('ar');
   const [customAccounts, setCustomAccounts] = useState([]);
   const [archivedMonths, setArchivedMonths] = useState([]);
   const [categoryBudgets, setCategoryBudgets] = useState({}); // { [categoryId]: monthlyLimit }
