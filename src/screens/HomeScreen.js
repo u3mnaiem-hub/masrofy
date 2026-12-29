@@ -70,6 +70,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
     isCreditCardMethod,
     addTransaction,
     allPaymentMethods,
+    allExpenseCategories,
   } = useExpense();
 
   const cardDuesData = useMemo(() => {
