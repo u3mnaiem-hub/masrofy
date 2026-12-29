@@ -37,8 +37,8 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
           icon: 'minus-circle-outline',
           color: '#DC2626',
           bg: '#FEF2F2',
-          title: 'تسجيل المصروفات والوارد وتسجيل سداد الكروت',
-          desc: 'اضغط على الزر الدائري «تسجيل مصروف» لإضافة مصروفك يدوياً أو باستخدام المساعد الصوتي الذكي بالعامية المصرية (مثل: "150 جنيه بنزين كاش"). كما يمكنك تسجيل الدخل الوارد، التحويل بين حساباتك، أو تسجيل سداد كروت الائتمان بسهولة.',
+          title: 'تسجيل فوري للمصروفات والوارد وسداد الكروت',
+          desc: 'سجّل مصروفاتك يدوياً بضغطة واحدة (مع أزرار حفظ سريعة في أكثر من مكان داخل شاشة التسجيل لعدم إضاعة وقتك) أو باستخدام المساعد الصوتي الذكي الذي يفهم مئات الكلمات والتعبيرات المصرية والإنجليزية للبنود وطرق الدفع — أو فعّل قراءة رسائل البنوك ليقترح عليك التطبيق تسجيل العمليات بعد موافقتك.',
         },
         {
           step: '3',
@@ -69,11 +69,19 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
           icon: 'calendar-refresh-outline',
           color: '#0D9488',
           bg: '#F0FDFA',
-          title: 'الفواتير المتكررة',
-          desc: 'من شريط الاختصارات أعلى الصفحة الرئيسية:\n• «فواتير متكررة 📅»: سجّل التزاماتك الشهرية الثابتة (إنترنت، كهرباء، إيجار، أقساط) بقيمتها ويوم استحقاقها لتذكيرك بها وتسجيلها بضغطة زر واحدة.',
+          title: 'الفواتير المتكررة وأقساط القروض والمشتريات',
+          desc: 'نظّم التزاماتك بدون أي نسيان:\n• «فواتير متكررة 📅»: سجّل التزاماتك الشهرية الثابتة (إنترنت، كهرباء، إيجار) بقيمتها ويوم استحقاقها.\n• «أقساط القروض والمشتريات»: أضف كل أقساطك مع عدد الأشهر المتبقية ليصلك تنبيه تلقائي قبل موعد السداد وفي يومه، مع خيار السداد وتسجيل المصروف بضغطة زر.',
         },
         {
           step: '7',
+          icon: 'message-text-outline',
+          color: '#059669',
+          bg: '#ECFDF5',
+          title: 'قراءة رسائل البنوك بخصوصية كاملة (اختياري)',
+          desc: 'من «الإعدادات» يمكنك تفعيل ميزة قراءة رسائل البنوك أو إيقافها في أي وقت. التطبيق يتعرف محلياً على رسائل البنوك فقط، يتجاهل أكواد التحقق (OTP)، ويعرض لك المبلغ والنوع لتؤكد بنفسك: «تسجيل مصروف» أو «إضافة وارد» أو «تجاهل» — لا يتم تسجيل أو حذف أي شيء تلقائياً.',
+        },
+        {
+          step: '8',
           icon: 'shield-check-outline',
           color: '#7C3AED',
           bg: '#F5F3FF',
@@ -95,8 +103,8 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
           icon: 'minus-circle-outline',
           color: '#DC2626',
           bg: '#FEF2F2',
-          title: 'Log Expenses, Income & Card Payments',
-          desc: 'Tap the circular Add Expense button to log manually or with the Smart Voice Assistant. You can also record Income, Transfers between your accounts, or Credit Card payments.',
+          title: 'Instant Expense, Income & Card Payment Logging',
+          desc: 'Log transactions manually in seconds (with extra quick-save buttons right inside the entry form) or speak naturally to the Smart Voice Assistant powered by hundreds of Arabic and English keywords for categories and payment methods.',
         },
         {
           step: '3',
@@ -127,11 +135,19 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
           icon: 'calendar-refresh-outline',
           color: '#0D9488',
           bg: '#F0FDFA',
-          title: 'Recurring Bills',
-          desc: 'From the top shortcuts bar on the Home screen:\n• "Recurring 📅": Add fixed monthly bills (internet, utilities, rent, installments) with due day & amount for reminders and one-tap logging.',
+          title: 'Recurring Bills & Loan/Purchase Installments',
+          desc: 'Stay ahead of every obligation:\n• Recurring Bills: Track fixed monthly bills (internet, utilities, rent) with reminders.\n• Loans & Installments: Add loan or purchase installments, remaining months, and get automated alerts before and on due days with one-tap payment logging.',
         },
         {
           step: '7',
+          icon: 'message-text-outline',
+          color: '#059669',
+          bg: '#ECFDF5',
+          title: 'Optional Bank SMS Detection (Always Ask First)',
+          desc: 'Toggle bank SMS scanning on or off anytime in Settings. It detects bank messages locally on your device, ignores OTP codes, and always asks for your confirmation before logging an expense or income.',
+        },
+        {
+          step: '8',
           icon: 'shield-check-outline',
           color: '#7C3AED',
           bg: '#F5F3FF',
@@ -145,14 +161,26 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
         {
           icon: 'microphone-outline',
           color: '#7C3AED',
-          title: 'المساعد الصوتي الذكي بالعامية المصرية (1.25x)',
-          desc: 'زرار مايك عائم بالرئيسية وربط مباشر بويدجت U3m Alarm: اسأل عن مصروفات اليوم وأمس وأكتر بند ومستحقات الكروت، مع نطق سريع ومختصر (1.25x) بدون إطالة أرقام التواريخ، أو قل «سجل المصاريف دي» لفتح شاشة التسجيل فوراً.',
+          title: 'مساعد صوتي ذكي يفهم مئات الكلمات المصرية والإنجليزية',
+          desc: 'تحدث بطبيعتك بدون حفظ أوامر جامدة! القاموس الصوتي يغطي مئات الكلمات للبنود اليومية وطرق الدفع المختلفة (كاش، حسابات بنكية، محافظ، إنستاباي، وكروت ائتمان)، مع نطق سريع ومختصر (1.25x)، زرار مايك عائم بالرئيسية، وإمكانية قول «سجل المصاريف دي» للحفظ الفوري.',
+        },
+        {
+          icon: 'message-text-clock',
+          color: '#059669',
+          title: 'قراءة ذكية لرسائل البنوك (بموافقتك دائماً)',
+          desc: 'فعّلها أو أوقفها من الإعدادات بضغطة زر: يرصد التطبيق رسائل البنوك محلياً على جهازك فقط، يتجاهل رسائل الـ OTP وأرقام الحسابات، ويستأذنك قبل تسجيل أي مبلغ كمصروف أو وارد مع زر «فحص الرسائل الآن».',
+        },
+        {
+          icon: 'calendar-clock',
+          color: '#7C3AED',
+          title: 'متابعة وتذكير أقساط القروض والمشتريات المقسطة',
+          desc: 'لا غرامات تأخير بعد اليوم! أضف أقساط قروضك ومشترياتك المقسطة وتابع الأشهر المتبقية مع إشعارات تلقائية قبل الموعد وفي يوم الاستحقاق، وشريط تنبيه واضح بالرئيسية، وزر «تم السداد» لتسجيل القسط كمصروف فوراً.',
         },
         {
           icon: 'credit-card-multiple-outline',
           color: '#1D4ED8',
-          title: 'إدارة الكروت وتفاصيل الكاش المكبرة',
-          desc: 'قائمة منسدلة أنيقة لـ «تفاصيل الكاش والبطاقات» مع إمكانية تكبير أي بطاقة للضعف عند الضغط عليها لقراءتها بوضوح، وإضافة كروت جديدة بسهولة مع تناسق كامل في الأبعاد.',
+          title: 'إدارة ذكية للكروت ومستحقات السداد (FIFO)',
+          desc: 'قائمة منسدلة أنيقة لـ «تفاصيل الكاش والبطاقات» مع تكبير أي بطاقة للضعف عند الضغط، وفصل دقيق في السجل بين «سداد الكروت» و«مستحقات الكروت» لحساب المتبقي الأقدم فالأقدم (مع السداد الجزئي).',
         },
         {
           icon: 'view-agenda-outline',
@@ -213,14 +241,26 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
         {
           icon: 'microphone-outline',
           color: '#7C3AED',
-          title: 'Smart Voice Assistant (1.25x & Widget Ready)',
-          desc: 'Floating mic button + U3m Alarm widget integration: ask about today/yesterday spending, top categories, or card dues with crisp 1.25x speech (no verbose numeric dates), or say "Log expense" to open voice entry.',
+          title: 'Smart Voice Assistant (Hundreds of Natural Keywords)',
+          desc: 'Speak naturally with zero rigid commands! Recognizes hundreds of Egyptian Arabic and English terms across all spending categories and payment methods, with crisp 1.25x speech, floating mic button, and widget integration.',
+        },
+        {
+          icon: 'message-text-clock',
+          color: '#059669',
+          title: 'Privacy-First Bank SMS Reader',
+          desc: 'Toggleable anytime in Settings: scans bank SMS locally on-device, skips OTP codes, extracts amounts cleanly, and always asks you to confirm Expense, Income, or Ignore.',
+        },
+        {
+          icon: 'calendar-clock',
+          color: '#7C3AED',
+          title: 'Loan & Installment Purchase Reminders',
+          desc: 'Track monthly loans and installment plans, remaining months, automated pre-due notifications, a Home screen alert banner, and one-tap paid + expense logging.',
         },
         {
           icon: 'credit-card-multiple-outline',
           color: '#1D4ED8',
-          title: 'Banks, Cards & 2x Tile Zoom Preview',
-          desc: 'Collapsible Cash & Cards Details grid — tap any card tile to view a 2x enlarged preview for easy reading, and tap anywhere outside to dismiss.',
+          title: 'Smart Cards, FIFO Dues & 2x Tile Zoom',
+          desc: 'Collapsible Cash & Cards grid with 2x zoom preview, plus separate History filters for Card Payments vs. Oldest-First Card Dues with partial settlement tracking.',
         },
         {
           icon: 'view-agenda-outline',
@@ -339,8 +379,8 @@ export const HelpAndFeaturesModal = ({ visible, onClose, initialTab = 'help' }) 
                 <View style={[styles.introBanner, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
                   <Text style={[styles.introText, isArabic && { textAlign: 'right' }, isDarkMode && { color: '#E2E8F0' }]}>
                     {isArabic
-                      ? 'مرحباً بك في تطبيق مصروفي (U3Xpnss) 👋\nإليك 7 خطوات سريعة لتبدأ استخدام التطبيق بكل سهولة:'
-                      : 'Welcome to Masrofy (U3Xpnss) 👋\nHere are 7 quick steps to get started smoothly:'}
+                      ? 'مرحباً بك في تطبيق مصروفي (U3Xpnss) 👋\nإليك 8 خطوات سريعة لتبدأ استخدام التطبيق بكل سهولة:'
+                      : 'Welcome to Masrofy (U3Xpnss) 👋\nHere are 8 quick steps to get started smoothly:'}
                   </Text>
                 </View>
 
