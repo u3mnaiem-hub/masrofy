@@ -1214,18 +1214,30 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
                     </View>
 
                     {recentTransactions.length > 0 ? (
-                      recentTransactions.map((tx) => (
-                        <TransactionItem
-                          key={tx.id}
-                          item={tx}
-                          dueStatus={cardDuesData.statusByTxId?.[tx.id] || null}
-                          onEdit={(selectedTx) => {
-                            setEditingTransaction(selectedTx);
-                            setModalType(selectedTx.type || 'expense');
-                            setModalVisible(true);
-                          }}
-                        />
-                      ))
+                      <View
+                        style={{
+                          backgroundColor: isDarkMode ? themeColors.surface : '#FCFBF8',
+                          borderRadius: 24,
+                          borderWidth: 1,
+                          borderColor: isDarkMode ? themeColors.border : '#E7E0D3',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {recentTransactions.map((tx, idx) => (
+                          <TransactionItem
+                            key={tx.id}
+                            item={tx}
+                            grouped={true}
+                            isLast={idx === recentTransactions.length - 1}
+                            dueStatus={cardDuesData.statusByTxId?.[tx.id] || null}
+                            onEdit={(selectedTx) => {
+                              setEditingTransaction(selectedTx);
+                              setModalType(selectedTx.type || 'expense');
+                              setModalVisible(true);
+                            }}
+                          />
+                        ))}
+                      </View>
                     ) : (
                       <View style={styles.emptyContainer}>
                         <MaterialCommunityIcons

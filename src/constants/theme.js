@@ -286,6 +286,29 @@ export const NEON_GLOW = {
 };
 
 export const COLOR_PALETTES = {
+  // === Warm Minimalist Cream Theme (inspired by Planora preview) ===
+  warmCream: {
+    id: 'warmCream',
+    nameAr: 'كريمي دافئ 🤍',
+    nameEn: 'Warm Cream',
+    primary: '#1D3B34',
+    primaryDark: '#122722',
+    primaryLight: '#ECE6DA',
+    primaryUltraLight: '#F3EFE7',
+    canvasBg: '#F3EFE7',
+    isLightTone: true,
+    gradientStops: ['#F7F4EE', '#F3EFE7', '#E9E2D4'],
+    cardGradientStops: ['#FCFBF8', '#F7F3EC', '#ECE6DA'],
+    heroGradientStops: ['#1D3B34', '#2A4F46', '#917B62'],
+    darkPrimary: '#B8A890',
+    darkPrimaryDark: '#8E7D65',
+    darkPrimaryLight: '#28241E',
+    darkCanvasBg: '#161411',
+    darkCardBg: '#201D18',
+    darkGradientStops: ['#161411', '#1D1A15', '#25211A'],
+    darkCardGradientStops: ['#201D18', '#27231C', '#302B22'],
+    darkHeroGradientStops: ['#1D3B34', '#2A4F46', '#917B62'],
+  },
   // === U3m Alarm Classic / Rich Themes (6) ===
   emerald: {
     id: 'emerald',

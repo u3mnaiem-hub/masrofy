@@ -5,7 +5,15 @@ import { COLORS, SHADOWS } from '../constants/theme';
 import { getCategoryById, getPaymentMethodById } from '../constants/categories';
 import { useExpense, getGracePeriodStats } from '../context/ExpenseContext';
 
-export const TransactionItem = ({ item, onEdit, onDelete, dueStatus = null, hideSettleAction = false }) => {
+export const TransactionItem = ({
+  item,
+  onEdit,
+  onDelete,
+  dueStatus = null,
+  hideSettleAction = false,
+  grouped = false,
+  isLast = false,
+}) => {
   const [receiptPreviewVisible, setReceiptPreviewVisible] = useState(false);
   const {
     deleteTransaction,
@@ -191,40 +199,77 @@ export const TransactionItem = ({ item, onEdit, onDelete, dueStatus = null, hide
   const dateTimeText = formattedTime ? `${item.date} • ${formattedTime}` : item.date;
 
   return (
-    <View style={[styles.card, SHADOWS.small, isArabic && { flexDirection: 'row-reverse' }, isDarkMode && { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}>
+    <View
+      style={[
+        grouped ? styles.groupedRow : [styles.card, SHADOWS.small],
+        grouped && !isLast && (isDarkMode ? { borderBottomWidth: 1, borderBottomColor: themeColors.border } : styles.groupedDivider),
+        isArabic && { flexDirection: 'row-reverse' },
+        !grouped && isDarkMode && { backgroundColor: themeColors.surface, borderColor: themeColors.border },
+      ]}
+    >
       {/* Category Icon */}
       <View
         style={[
           styles.iconContainer,
-          { backgroundColor: isDarkMode ? themeColors.primaryLight : category.bgColor },
-          isDarkMode && { borderWidth: 1, borderColor: themeColors.border },
+          grouped
+            ? {
+                backgroundColor: isDarkMode ? themeColors.primaryLight : '#ECE6DA',
+                borderWidth: 1,
+                borderColor: isDarkMode ? themeColors.border : '#E3DCCD',
+                borderRadius: 12,
+                width: 40,
+                height: 40,
+              }
+            : { backgroundColor: isDarkMode ? themeColors.primaryLight : category.bgColor },
+          !grouped && isDarkMode && { borderWidth: 1, borderColor: themeColors.border },
         ]}
       >
-        <MaterialCommunityIcons name={category.icon} size={18} color={isDarkMode ? themeColors.primary : category.color} />
+        <MaterialCommunityIcons
+          name={category.icon}
+          size={grouped ? 20 : 18}
+          color={isDarkMode ? themeColors.primary : (grouped ? '#8D5B3C' : category.color)}
+        />
       </View>
 
       {/* Main Details (Flexible middle column, never overlaps) */}
       <View style={[styles.detailsContainer, isArabic ? { alignItems: 'flex-end', marginRight: 10 } : { alignItems: 'flex-start', marginLeft: 10 }]}>
         <View style={[styles.categoryTitleRow, isArabic && { flexDirection: 'row-reverse' }]}>
-          <Text style={[styles.categoryName, isDarkMode && { color: themeColors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit={true} minimumFontScale={0.8}>
+          <Text
+            style={[
+              styles.categoryName,
+              grouped && !isDarkMode && { color: '#1F1E1A', fontWeight: '800', fontSize: 13.5 },
+              isDarkMode && { color: themeColors.textPrimary },
+            ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit={true}
+            minimumFontScale={0.8}
+          >
             {category.displayName}
           </Text>
 
           {hasInlinePaymentBadge && (
             <View
               style={[
-                isInlineBankBadge ? styles.paymentBadgeDcInline : styles.paymentBadgeCashInline,
+                grouped && !isDarkMode
+                  ? styles.warmPaymentBadge
+                  : isInlineBankBadge
+                  ? styles.paymentBadgeDcInline
+                  : styles.paymentBadgeCashInline,
                 isArabic && { flexDirection: 'row-reverse' },
               ]}
             >
               <MaterialCommunityIcons
                 name={isInlineCashBadge ? 'cash' : 'bank-outline'}
                 size={isInlineBankBadge ? 11 : 10}
-                color={isInlineBankBadge ? '#FFFFFF' : '#5C4033'}
+                color={grouped && !isDarkMode ? '#5C574D' : (isInlineBankBadge ? '#FFFFFF' : '#5C4033')}
               />
               <Text
                 style={[
-                  isInlineBankBadge ? styles.paymentMethodTextDcInline : styles.paymentMethodTextCashInline,
+                  grouped && !isDarkMode
+                    ? styles.warmPaymentBadgeText
+                    : isInlineBankBadge
+                    ? styles.paymentMethodTextDcInline
+                    : styles.paymentMethodTextCashInline,
                   isArabic && { textAlign: 'right' },
                 ]}
                 numberOfLines={1}
@@ -236,13 +281,30 @@ export const TransactionItem = ({ item, onEdit, onDelete, dueStatus = null, hide
         </View>
 
         {item.note ? (
-          <Text style={[styles.noteText, isDarkMode && { color: themeColors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit={true} minimumFontScale={0.8}>
+          <Text
+            style={[
+              styles.noteText,
+              grouped && !isDarkMode && { color: '#5C574D' },
+              isDarkMode && { color: themeColors.textSecondary },
+            ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit={true}
+            minimumFontScale={0.8}
+          >
             {item.note}
           </Text>
         ) : null}
 
         <View style={[styles.metaRow, isArabic && { flexDirection: 'row-reverse' }]}>
-          <Text style={[styles.dateText, isDarkMode && { color: themeColors.textMuted }]}>{dateTimeText}</Text>
+          <Text
+            style={[
+              styles.dateText,
+              grouped && !isDarkMode && { color: '#8A8478' },
+              isDarkMode && { color: themeColors.textMuted },
+            ]}
+          >
+            {dateTimeText}
+          </Text>
         </View>
 
         {!hasInlinePaymentBadge && (
@@ -346,20 +408,42 @@ export const TransactionItem = ({ item, onEdit, onDelete, dueStatus = null, hide
 
       {/* Amount and delete button (clean, dedicated column with zero overlapping) */}
       <View style={[styles.rightCol, isArabic ? { alignItems: 'flex-start' } : { alignItems: 'flex-end' }]}>
-        <View style={[styles.amountRow, isArabic && { flexDirection: 'row-reverse' }]}>
+        <View
+          style={[
+            styles.amountRow,
+            grouped && !isDarkMode && styles.warmAmountPill,
+            grouped && isDarkMode && {
+              backgroundColor: themeColors.surfaceSecondary,
+              paddingHorizontal: 9,
+              paddingVertical: 4,
+              borderRadius: 10,
+            },
+            isArabic && { flexDirection: 'row-reverse' },
+          ]}
+        >
           <Text
             style={[
               styles.amountText,
               {
                 color: isDarkMode
                   ? (isIncome ? themeColors.income : themeColors.expense)
+                  : grouped
+                  ? (isIncome ? '#1D3B34' : '#1F1E1A')
                   : (isIncome ? COLORS.incomeDark : COLORS.expense),
               },
             ]}
           >
             {isIncome ? '+' : '-'} {formatAmount(displayAmount)}
           </Text>
-          <Text style={[styles.currencySymbol, isDarkMode && { color: themeColors.textMuted }]}>{currency.symbol}</Text>
+          <Text
+            style={[
+              styles.currencySymbol,
+              grouped && !isDarkMode && { color: '#757065' },
+              isDarkMode && { color: themeColors.textMuted },
+            ]}
+          >
+            {currency.symbol}
+          </Text>
         </View>
         {isPartiallyPaid && hasDueBreakdown && (
           <Text style={styles.remainingHintText}>
@@ -423,6 +507,38 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#F1F5F9',
     width: '100%',
+  },
+  groupedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    width: '100%',
+  },
+  groupedDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEE9DF',
+  },
+  warmPaymentBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: '#EFEAE0',
+  },
+  warmPaymentBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#5C574D',
+  },
+  warmAmountPill: {
+    backgroundColor: '#ECE6DA',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 10,
   },
   iconContainer: {
     width: 36,

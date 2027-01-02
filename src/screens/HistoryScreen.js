@@ -374,14 +374,26 @@ export const HistoryScreen = () => {
             >
               <View style={{ flex: 1, width: '100%' }}>
                 {filteredList.length > 0 ? (
-                  filteredList.map((item) => (
-                    <TransactionItem
-                      key={item.id}
-                      item={item}
-                      dueStatus={cardDuesData.statusByTxId?.[item.id] || null}
-                      onEdit={(selectedTx) => setEditingTransaction(selectedTx)}
-                    />
-                  ))
+                  <View
+                    style={{
+                      backgroundColor: isDarkMode ? themeColors.surface : '#FCFBF8',
+                      borderRadius: 24,
+                      borderWidth: 1,
+                      borderColor: isDarkMode ? themeColors.border : '#E7E0D3',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {filteredList.map((item, idx) => (
+                      <TransactionItem
+                        key={item.id}
+                        item={item}
+                        grouped={true}
+                        isLast={idx === filteredList.length - 1}
+                        dueStatus={cardDuesData.statusByTxId?.[item.id] || null}
+                        onEdit={(selectedTx) => setEditingTransaction(selectedTx)}
+                      />
+                    ))}
+                  </View>
                 ) : (
                   <View style={styles.emptyWrap}>
                     <MaterialCommunityIcons name="file-search-outline" size={48} color={COLORS.textMuted} />
