@@ -17,7 +17,9 @@ import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.provider.Settings
 import android.provider.Telephony
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -32,8 +34,10 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.bridge.UiThreadUtil
 import com.facebook.react.modules.core.DeviceEventManagerModule
+import org.json.JSONArray
 import java.io.File
 import java.util.Locale
 import java.util.UUID
@@ -1374,6 +1378,166 @@ class VoiceInputModule(private val reactContext: ReactApplicationContext) :
                 promise.resolve(Arguments.createArray())
             }
         }.start()
+    }
+
+    @ReactMethod
+    fun isNotificationListenerEnabled(promise: Promise) {
+        try {
+            val enabledPackages = NotificationManagerCompat.getEnabledListenerPackages(reactContext)
+            promise.resolve(enabledPackages.contains(reactContext.packageName))
+        } catch (_: Exception) {
+            promise.resolve(false)
+        }
+    }
+
+    @ReactMethod
+    fun openNotificationListenerSettings(promise: Promise) {
+        UiThreadUtil.runOnUiThread {
+            try {
+                val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                reactContext.startActivity(intent)
+                promise.resolve(true)
+            } catch (_: Exception) {
+                try {
+                    val fallback = Intent(Settings.ACTION_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    reactContext.startActivity(fallback)
+                    promise.resolve(true)
+                } catch (_: Exception) {
+                    promise.resolve(false)
+                }
+            }
+        }
+    }
+
+    @ReactMethod
+    fun getUberStoredEvents(promise: Promise) {
+        try {
+            val prefs = reactContext.getSharedPreferences(
+                UberNotificationListenerService.PREFS_NAME,
+                Context.MODE_PRIVATE
+            )
+            val autoArrRaw = try {
+                JSONArray(prefs.getString(UberNotificationListenerService.KEY_AUTO_EXPENSES, "[]") ?: "[]")
+            } catch (_: Exception) {
+                JSONArray()
+            }
+            val pendingArrRaw = try {
+                JSONArray(prefs.getString(UberNotificationListenerService.KEY_PENDING_TRIPS, "[]") ?: "[]")
+            } catch (_: Exception) {
+                JSONArray()
+            }
+
+            val autoExpenses = Arguments.createArray()
+            for (i in 0 until autoArrRaw.length()) {
+                val obj = autoArrRaw.optJSONObject(i) ?: continue
+                val map = Arguments.createMap().apply {
+                    putString("id", obj.optString("id", ""))
+                    putDouble("amount", obj.optDouble("amount", 0.0))
+                    putDouble("timestampMs", obj.optLong("timestampMs", 0L).toDouble())
+                    putString("dateStr", obj.optString("dateStr", ""))
+                    putString("timeStr", obj.optString("timeStr", ""))
+                    putString("categoryId", obj.optString("categoryId", "trns"))
+                    putString("paymentMethod", obj.optString("paymentMethod", "csh"))
+                    putString("note", obj.optString("note", ""))
+                }
+                autoExpenses.pushMap(map)
+            }
+
+            val pendingTrips = Arguments.createArray()
+            for (i in 0 until pendingArrRaw.length()) {
+                val obj = pendingArrRaw.optJSONObject(i) ?: continue
+                val map = Arguments.createMap().apply {
+                    putString("id", obj.optString("id", ""))
+                    putDouble("timestampMs", obj.optLong("timestampMs", 0L).toDouble())
+                    putString("dateStr", obj.optString("dateStr", ""))
+                    putString("timeStr", obj.optString("timeStr", ""))
+                }
+                pendingTrips.pushMap(map)
+            }
+
+            val result = Arguments.createMap().apply {
+                putArray("autoExpenses", autoExpenses)
+                putArray("pendingTrips", pendingTrips)
+            }
+            promise.resolve(result)
+        } catch (_: Exception) {
+            val empty = Arguments.createMap().apply {
+                putArray("autoExpenses", Arguments.createArray())
+                putArray("pendingTrips", Arguments.createArray())
+            }
+            promise.resolve(empty)
+        }
+    }
+
+    @ReactMethod
+    fun consumeUberAutoExpenses(ids: ReadableArray, promise: Promise) {
+        try {
+            val toRemove = mutableSetOf<String>()
+            for (i in 0 until ids.size()) {
+                val id = ids.getString(i)
+                if (!id.isNullOrBlank()) toRemove.add(id)
+            }
+            val prefs = reactContext.getSharedPreferences(
+                UberNotificationListenerService.PREFS_NAME,
+                Context.MODE_PRIVATE
+            )
+            val arr = try {
+                JSONArray(prefs.getString(UberNotificationListenerService.KEY_AUTO_EXPENSES, "[]") ?: "[]")
+            } catch (_: Exception) {
+                JSONArray()
+            }
+            val kept = JSONArray()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val id = obj.optString("id", "")
+                if (!toRemove.contains(id)) kept.put(obj)
+            }
+            prefs.edit().putString(UberNotificationListenerService.KEY_AUTO_EXPENSES, kept.toString()).apply()
+            promise.resolve(true)
+        } catch (_: Exception) {
+            promise.resolve(false)
+        }
+    }
+
+    @ReactMethod
+    fun removeUberPendingTrip(tripId: String, promise: Promise) {
+        try {
+            val prefs = reactContext.getSharedPreferences(
+                UberNotificationListenerService.PREFS_NAME,
+                Context.MODE_PRIVATE
+            )
+            val arr = try {
+                JSONArray(prefs.getString(UberNotificationListenerService.KEY_PENDING_TRIPS, "[]") ?: "[]")
+            } catch (_: Exception) {
+                JSONArray()
+            }
+            val kept = JSONArray()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                if (obj.optString("id", "") != tripId) kept.put(obj)
+            }
+            prefs.edit().putString(UberNotificationListenerService.KEY_PENDING_TRIPS, kept.toString()).apply()
+            if (kept.length() == 0) {
+                UberNotificationListenerService.cancelQuietNotification(reactContext)
+            }
+            promise.resolve(true)
+        } catch (_: Exception) {
+            promise.resolve(false)
+        }
+    }
+
+    @ReactMethod
+    fun clearUberPendingNotification(promise: Promise) {
+        try {
+            UberNotificationListenerService.cancelQuietNotification(reactContext)
+            promise.resolve(true)
+        } catch (_: Exception) {
+            promise.resolve(false)
+        }
     }
 
     @ReactMethod

@@ -12,6 +12,7 @@ LogBox.ignoreLogs([
 ]);
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Font from 'expo-font';
+import * as Notifications from 'expo-notifications';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ExpenseProvider, useExpense } from './src/context/ExpenseContext';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -25,9 +26,13 @@ import { COLORS, NEON_GLOW } from './src/constants/theme';
 const isWidgetVoiceDeepLink = (url) =>
   typeof url === 'string' && /^masrofy:\/\/(assistant|voice)/i.test(url.trim());
 
+const isUberPendingDeepLink = (url) =>
+  typeof url === 'string' && /^masrofy:\/\/uber-pending/i.test(url.trim());
+
 function MainApp() {
   const [activeTab, setActiveTab] = useState('home');
   const [externalVoiceTrigger, setExternalVoiceTrigger] = useState(0);
+  const [externalUberTrigger, setExternalUberTrigger] = useState(0);
   const [widgetQuickVoiceMode, setWidgetQuickVoiceMode] = useState(false);
   const [widgetSubMode, setWidgetSubMode] = useState('assistant');
   const [widgetInitialVoiceText, setWidgetInitialVoiceText] = useState('');
@@ -52,7 +57,7 @@ function MainApp() {
 
   const isLockRequired = Boolean(appPin || (biometricEnabled && biometricHardwareAvailable));
 
-  // Support launching Masrofy's Smart Voice Assistant & Voice Expense flow from external widgets (masrofy://assistant or masrofy://voice)
+  // Support launching Masrofy's Smart Voice Assistant & Uber Pending Trips screen from deep links or notifications
   React.useEffect(() => {
     const handleDeepLink = (url) => {
       if (isWidgetVoiceDeepLink(url)) {
@@ -61,6 +66,9 @@ function MainApp() {
         setWidgetInitialVoiceText('');
         setWidgetQuickVoiceMode(true);
         setExternalVoiceTrigger((c) => c + 1);
+      } else if (isUberPendingDeepLink(url)) {
+        setActiveTab('home');
+        setExternalUberTrigger((c) => c + 1);
       }
     };
     Linking.getInitialURL().then((url) => {
@@ -69,8 +77,16 @@ function MainApp() {
     const sub = Linking.addEventListener('url', (event) => {
       if (event?.url) handleDeepLink(event.url);
     });
+    const notifSub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const screen = response?.notification?.request?.content?.data?.screen;
+      if (screen === 'uber_pending') {
+        setActiveTab('home');
+        setExternalUberTrigger((c) => c + 1);
+      }
+    });
     return () => {
       try { sub?.remove(); } catch (_) {}
+      try { notifSub?.remove(); } catch (_) {}
     };
   }, []);
 
@@ -369,6 +385,7 @@ function MainApp() {
             onNavigateToHistory={() => setActiveTab('history')}
             onNavigateToSettings={() => setActiveTab('settings')}
             externalVoiceTrigger={externalVoiceTrigger}
+            externalUberTrigger={externalUberTrigger}
           />
         );
       case 'analytics':

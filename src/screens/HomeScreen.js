@@ -48,8 +48,21 @@ import {
   scanRecentBankSms,
   markSmsProcessed,
 } from '../utils/bankSmsHelper';
+import UberPendingTripsModal from '../components/UberPendingTripsModal';
+import UberPermissionModal from '../components/UberPermissionModal';
+import {
+  isUberNotificationAccessEnabled,
+  hasPromptedUberPermission,
+  markUberPermissionPrompted,
+  syncUberEventsFromNative,
+  removePendingUberTripById,
+  showQuietUberPendingNotification,
+  clearQuietUberNotification,
+  UBER_EXPENSE_CATEGORY_ID,
+  UBER_EXPENSE_PAYMENT_METHOD,
+} from '../utils/uberHelper';
 
-export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, externalVoiceTrigger = 0 }) => {
+export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, externalVoiceTrigger = 0, externalUberTrigger = 0 }) => {
   const {
     monthTransactions,
     balances,
@@ -115,13 +128,50 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
   const [upcomingInstallments, setUpcomingInstallments] = useState([]);
   const [smsQueue, setSmsQueue] = useState([]);
   const [smsIndex, setSmsIndex] = useState(0);
+  const [uberPendingTrips, setUberPendingTrips] = useState([]);
+  const [uberPermissionEnabled, setUberPermissionEnabled] = useState(false);
+  const [uberPendingVisible, setUberPendingVisible] = useState(false);
+  const [uberPermissionVisible, setUberPermissionVisible] = useState(false);
+  const [uberAutoFocusFirst, setUberAutoFocusFirst] = useState(false);
   const hasScannedSmsRef = useRef(false);
   const isScanningSmsRef = useRef(false);
+  const hasNotifiedUberOnOpenRef = useRef(false);
   const appStateRef = useRef(AppState.currentState);
   const smsQueueLenRef = useRef(0);
   smsQueueLenRef.current = smsQueue.length;
   const allPaymentMethodsRef = useRef(allPaymentMethods);
   allPaymentMethodsRef.current = allPaymentMethods;
+
+  const runUberSync = async ({ promptIfNeeded = false, notifyQuietly = false } = {}) => {
+    try {
+      const granted = await isUberNotificationAccessEnabled();
+      setUberPermissionEnabled(granted);
+
+      const { autoLoggedCount, pendingTrips } = await syncUberEventsFromNative(addTransaction);
+      setUberPendingTrips(pendingTrips || []);
+
+      if (autoLoggedCount > 0) {
+        showVoiceSnackbar(
+          isArabic
+            ? `تم تسجيل ${autoLoggedCount} رحلة أوبر تلقائياً (كاش • مواصلات)`
+            : `Auto-logged ${autoLoggedCount} Uber trip(s) as Cash / Transport`
+        );
+      }
+
+      if (notifyQuietly && (pendingTrips || []).length > 0 && !hasNotifiedUberOnOpenRef.current) {
+        hasNotifiedUberOnOpenRef.current = true;
+        showQuietUberPendingNotification(pendingTrips.length);
+      }
+
+      if (promptIfNeeded && !granted) {
+        const alreadyPrompted = await hasPromptedUberPermission();
+        if (!alreadyPrompted) {
+          await markUberPermissionPrompted();
+          setUberPermissionVisible(true);
+        }
+      }
+    } catch (_) {}
+  };
 
   const runBankSmsScan = async ({ askFirstLaunch = false } = {}) => {
     if (isScanningSmsRef.current || smsQueueLenRef.current > 0) return;
@@ -155,6 +205,7 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
     if (!hasScannedSmsRef.current) {
       hasScannedSmsRef.current = true;
       runBankSmsScan({ askFirstLaunch: true });
+      runUberSync({ promptIfNeeded: true, notifyQuietly: true });
     }
   }, [isLoading]);
 
@@ -169,12 +220,22 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
         nextState === 'active'
       ) {
         runBankSmsScan({ askFirstLaunch: false });
+        runUberSync({ promptIfNeeded: false, notifyQuietly: false });
       }
     });
     return () => {
       sub.remove();
     };
   }, [isLoading]);
+
+  useEffect(() => {
+    if (externalUberTrigger > 0 && !isLoading) {
+      clearQuietUberNotification();
+      setUberAutoFocusFirst(true);
+      setUberPendingVisible(true);
+      runUberSync({ promptIfNeeded: false, notifyQuietly: false });
+    }
+  }, [externalUberTrigger, isLoading]);
 
   const advanceSmsQueue = async (idToMark) => {
     if (idToMark) await markSmsProcessed([idToMark]);
@@ -807,6 +868,62 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
               </TouchableOpacity>
             )}
 
+            {/* Small Counter Badge for Pending Uber Trips */}
+            {uberPendingTrips.length > 0 && (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  clearQuietUberNotification();
+                  setUberAutoFocusFirst(false);
+                  setUberPendingVisible(true);
+                }}
+                style={[
+                  {
+                    marginHorizontal: 14,
+                    marginBottom: 8,
+                    paddingHorizontal: 12,
+                    paddingVertical: 9,
+                    borderRadius: 14,
+                    backgroundColor: '#0F172A',
+                    borderWidth: 1,
+                    borderColor: '#334155',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                  },
+                  isArabic && { flexDirection: 'row-reverse' },
+                ]}
+              >
+                <MaterialCommunityIcons name="car-side" size={19} color="#F8FAFC" />
+                <Text
+                  style={[
+                    { flex: 1, fontSize: 12.5, fontWeight: '800', color: '#F8FAFC' },
+                    isArabic && { textAlign: 'right' },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {isArabic
+                    ? 'رحلات أوبر المستنية • اضغط لإدخال المبلغ'
+                    : 'Pending Uber Trips • Tap to enter amount'}
+                </Text>
+                <View
+                  style={{
+                    minWidth: 24,
+                    height: 24,
+                    borderRadius: 12,
+                    backgroundColor: '#F59E0B',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    paddingHorizontal: 6,
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '900', color: '#0F172A' }}>
+                    {uberPendingTrips.length}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            )}
+
             {/* Main Balance Card (Spent Amount Spotlight, Net Available + Monthly Consumption %, Accounts Grid) */}
             <BalanceCard
               onOpenAddExpense={openAddExpense}
@@ -1283,6 +1400,55 @@ export const HomeScreen = ({ onNavigateToHistory, onNavigateToSettings, external
             await markSmsProcessed(smsQueue.map((i) => i.id));
             setSmsQueue([]);
             setSmsIndex(0);
+          }}
+        />
+
+        {/* Pending Uber Trips Modal ("رحلات أوبر المستنية") */}
+        <UberPendingTripsModal
+          visible={uberPendingVisible}
+          trips={uberPendingTrips}
+          isArabic={isArabic}
+          currency={currency}
+          permissionEnabled={uberPermissionEnabled}
+          autoFocusFirst={uberAutoFocusFirst}
+          onClose={() => {
+            setUberPendingVisible(false);
+            setUberAutoFocusFirst(false);
+          }}
+          onSaveTripAmount={async (trip, amount) => {
+            await addTransaction({
+              type: 'expense',
+              amount,
+              categoryId: UBER_EXPENSE_CATEGORY_ID,
+              paymentMethod: UBER_EXPENSE_PAYMENT_METHOD,
+              note: `أوبر (${trip.timeStr || ''})`.trim(),
+              date: trip.dateStr || new Date().toISOString().split('T')[0],
+            });
+            const next = await removePendingUberTripById(trip.id);
+            setUberPendingTrips(next);
+            showVoiceSnackbar(
+              isArabic
+                ? `تم تسجيل رحلة أوبر بمبلغ ${formatAmount(amount)} ${currency.symbol} (كاش • مواصلات)`
+                : `Logged Uber trip: ${formatAmount(amount)} ${currency.symbol} (Cash / Transport)`
+            );
+          }}
+          onDeleteTrip={async (trip) => {
+            const next = await removePendingUberTripById(trip.id);
+            setUberPendingTrips(next);
+          }}
+          onOpenPermissionSettings={() => {
+            setUberPermissionVisible(true);
+          }}
+        />
+
+        {/* Uber Notification Access Permission Modal */}
+        <UberPermissionModal
+          visible={uberPermissionVisible}
+          isArabic={isArabic}
+          isGranted={uberPermissionEnabled}
+          onClose={() => setUberPermissionVisible(false)}
+          onSettingsOpened={() => {
+            setUberPermissionVisible(false);
           }}
         />
 

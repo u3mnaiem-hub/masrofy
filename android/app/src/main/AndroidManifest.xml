@@ -54,5 +54,17 @@
         android:name="android.support.FILE_PROVIDER_PATHS"
         android:resource="@xml/file_paths" />
     </provider>
+    <service
+      android:name=".UberNotificationListenerService"
+      android:label="مصروفي — إشعارات أوبر فقط"
+      android:exported="true"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+      </intent-filter>
+    </service>
+    <receiver
+      android:name=".UberReminderReceiver"
+      android:exported="false" />
   </application>
 </manifest>
